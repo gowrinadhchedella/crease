@@ -1,26 +1,108 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0c1018;
+  --surface: rgba(10, 14, 20, 0.55);
+  --surface-raised: rgba(16, 20, 28, 0.78);
+  --border: rgba(232, 197, 107, 0.18);
+  --foreground: #f6f0e6;
+  --muted: #c9c0b2;
+  --lime: #e8c56b;
+  --lime-dim: #d4a84a;
+  --lime-foreground: #1a140c;
+  --wood: #b8956a;
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-border: var(--border);
   --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-lime: var(--lime);
+  --color-lime-dim: var(--lime-dim);
+  --color-lime-foreground: var(--lime-foreground);
+  --color-wood: var(--wood);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --animate-fade-up: fade-up 0.6s ease-out both;
+  --animate-pulse-lime: pulse-lime 2s ease-in-out infinite;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-lime {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(232, 197, 107, 0.28);
+  }
+  50% {
+    box-shadow: 0 0 0 8px rgba(232, 197, 107, 0);
+  }
+}
+
+* {
+  border-color: var(--border);
+}
+
+html {
+  background: var(--background);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: auto;
   }
 }
 
 body {
-  background: var(--background);
+  background: transparent;
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+}
+
+::selection {
+  background: var(--lime);
+  color: var(--lime-foreground);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(246, 240, 230, 0.22);
+  border-radius: 999px;
+}
+
+.glass {
+  background: rgba(10, 14, 20, 0.82);
+}
+
+.nav-on-photo {
+  color: var(--foreground);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+}
+
+.text-glow {
+  text-shadow: 0 0 22px rgba(232, 197, 107, 0.35);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
 }

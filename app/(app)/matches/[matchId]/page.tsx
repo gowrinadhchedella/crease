@@ -1,0 +1,203 @@
+import { notFound, redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/data";
+import { MatchStatusBadge } from "@/components/matches/MatchStatusBadge";
+import { MatchDetailsClient } from "@/components/matches/MatchDetailsClient";
+import { formatEntryFee, formatMatchDate, formatMatchTime } from "@/lib/format";
+import { labelFor, MATCH_FORMATS, SKILL_LEVELS } from "@/lib/constants";
+import type { Metadata } from "next";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ matchId: string }>;
+}): Promise<Metadata> {
+  const { matchId } = await params;
+  const supabase = await createClient();
+  const { data: match } = await supabase.from("matches").select("title, ground_name").eq("id", matchId).maybeSingle();
+  return {
+    title: match ? match.title : "Match",
+    description: match ? `${match.title} at ${match.ground_name} — join the match on Crease.` : undefined,
+  };
+}
+
+export default async function MatchDetailsPage({
+  params,
+}: {
+  params: Promise<{ matchId: string }>;
+}) {
+  const { matchId } = await params;
+  const currentUser = await getCurrentUser();
+  if (!currentUser) redirect(`/login?next=/matches/${matchId}`);
+
+  const supabase = await createClient();
+
+  const { data: match } = await supabase.from("matches").select("*").eq("id", matchId).maybeSingle();
+  if (!match) notFound();
+
+  const isOrganizer = match.creator_id === currentUser.id;
+
+  const [{ data: teams }, { data: participants }, { data: myRequest }] = await Promise.all([
+    supabase.from("match_teams").select("*").eq("match_id", matchId),
+    supabase
+      .from("match_participants")
+      .select("id, team_id, user_id, profiles(full_name, avatar_url)")
+      .eq("match_id", matchId),
+    supabase
+      .from("join_requests")
+      .select("id, team_id, status")
+      .eq("match_id", matchId)
+      .eq("requester_id", currentUser.id)
+      .eq("status", "pending")
+      .maybeSingle(),
+  ]);
+
+  const teamARow = teams?.find((t) => t.label === "team_a")!;
+  const teamBRow = teams?.find((t) => t.label === "team_b")!;
+
+  function participantsFor(teamId: string) {
+    return (participants ?? [])
+      .filter((p) => p.team_id === teamId)
+      .map((p) => ({
+        participantId: p.id,
+        userId: p.user_id,
+        fullName: (p.profiles as unknown as { full_name: string; avatar_url: string | null })?.full_name ?? "Player",
+        avatarUrl: (p.profiles as unknown as { full_name: string; avatar_url: string | null })?.avatar_url ?? null,
+      }));
+  }
+
+  const viewerParticipant = (participants ?? []).find((p) => p.user_id === currentUser.id);
+
+  let pendingRequests: Awaited<ReturnType<typeof loadPendingRequests>> = [];
+  let waitlist: Awaited<ReturnType<typeof loadWaitlist>> = [];
+
+  async function loadPendingRequests() {
+    const { data } = await supabase
+      .from("join_requests")
+      .select(
+        "id, team_id, is_pro, profiles!join_requests_requester_id_fkey(id, full_name, avatar_url, cricket_details(role, skill_level))"
+      )
+      .eq("match_id", matchId)
+      .eq("status", "pending")
+      .order("is_pro", { ascending: false })
+      .order("created_at", { ascending: true });
+
+    return (data ?? []).map((r) => {
+      const profile = r.profiles as unknown as {
+        id: string;
+        full_name: string;
+        avatar_url: string | null;
+        cricket_details: { role: string; skill_level: string } | null;
+      };
+      const teamLabel = r.team_id === teamARow.id ? "team_a" : "team_b";
+      return {
+        id: r.id,
+        teamLabel,
+        userId: profile.id,
+        fullName: profile.full_name,
+        avatarUrl: profile.avatar_url,
+        isPro: r.is_pro,
+        role: profile.cricket_details?.role ?? null,
+        skillLevel: profile.cricket_details?.skill_level ?? null,
+      };
+    });
+  }
+
+  async function loadWaitlist() {
+    const { data } = await supabase
+      .from("waitlist_entries")
+      .select("team_id, is_pro, profiles(id, full_name, avatar_url)")
+      .eq("match_id", matchId)
+      .order("is_pro", { ascending: false })
+      .order("created_at", { ascending: true });
+
+    return (data ?? []).map((w) => {
+      const profile = w.profiles as unknown as { id: string; full_name: string; avatar_url: string | null };
+      return {
+        userId: profile.id,
+        fullName: profile.full_name,
+        avatarUrl: profile.avatar_url,
+        isPro: w.is_pro,
+        teamLabel: w.team_id === teamARow.id ? "team_a" : "team_b",
+      };
+    });
+  }
+
+  [pendingRequests, waitlist] = await Promise.all([loadPendingRequests(), loadWaitlist()]);
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <div className="rounded-2xl border border-border bg-surface p-6">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-2xl font-bold">{match.title}</h1>
+            <p className="mt-1 text-sm text-muted">Organized by {isOrganizer ? "you" : "another player"}</p>
+          </div>
+          <MatchStatusBadge status={match.status} />
+        </div>
+
+        {match.description && <p className="mt-4 text-sm text-foreground/80">{match.description}</p>}
+
+        <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
+          <Field label="Ground" value={match.ground_name} />
+          <Field label="City" value={match.city ?? "—"} />
+          <Field label="Date" value={formatMatchDate(match.match_date)} />
+          <Field label="Time" value={formatMatchTime(match.start_time)} />
+          <Field label="Format" value={labelFor(MATCH_FORMATS, match.format)} />
+          <Field label="Ball Type" value={match.ball_type === "tennis" ? "Tennis Ball" : "Leather Ball"} />
+          <Field label="Entry Fee" value={formatEntryFee(match.entry_fee)} />
+          <Field
+            label="Skill Level"
+            value={match.skill_requirement ? labelFor(SKILL_LEVELS, match.skill_requirement) : "Any"}
+          />
+        </div>
+
+        {match.address && <p className="mt-4 text-xs text-muted">📍 {match.address}</p>}
+      </div>
+
+      <div className="mt-6">
+        <MatchDetailsClient
+          matchId={matchId}
+          matchStatus={match.status}
+          isOrganizer={isOrganizer}
+          teamA={{
+            id: teamARow.id,
+            label: "team_a",
+            slotsTotal: teamARow.slots_total,
+            slotsFilled: teamARow.slots_filled,
+            participants: participantsFor(teamARow.id),
+          }}
+          teamB={{
+            id: teamBRow.id,
+            label: "team_b",
+            slotsTotal: teamBRow.slots_total,
+            slotsFilled: teamBRow.slots_filled,
+            participants: participantsFor(teamBRow.id),
+          }}
+          pendingRequests={isOrganizer ? pendingRequests : []}
+          waitlist={waitlist}
+          viewerParticipant={
+            viewerParticipant
+              ? {
+                  participantId: viewerParticipant.id,
+                  teamLabel: viewerParticipant.team_id === teamARow.id ? "team_a" : "team_b",
+                }
+              : null
+          }
+          viewerPendingRequest={
+            myRequest ? { id: myRequest.id, teamLabel: myRequest.team_id === teamARow.id ? "team_a" : "team_b" } : null
+          }
+        />
+      </div>
+    </div>
+  );
+}
+
+function Field({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-xs text-muted">{label}</p>
+      <p className="mt-0.5 font-medium">{value}</p>
+    </div>
+  );
+}
