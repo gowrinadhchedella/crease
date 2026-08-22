@@ -33,17 +33,25 @@ export function PlayerCard({
   const hasDistance = typeof player.distance_km === "number" && Number.isFinite(player.distance_km);
 
   return (
-    <div className="card-lift flex h-full flex-col rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
-      <div className="flex items-start gap-3">
-        <Avatar src={player.avatar_url} name={player.full_name} size="lg" />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1.5">
-            <h3 className="truncate font-bold tracking-tight">{player.full_name}</h3>
-            {player.is_pro && <ProBadge size="xs" />}
+    <div className="card-lift flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
+      <div className="flex min-w-0 items-start gap-3">
+        <Avatar src={player.avatar_url} name={player.full_name} size="lg" className="shrink-0" />
+        <div className="min-w-0 flex-1 overflow-hidden">
+          <div className="flex min-w-0 items-start gap-2">
+            <div className="min-w-0 flex-1 overflow-hidden">
+              <h3 className="truncate font-bold tracking-tight" title={player.full_name}>
+                {player.full_name}
+              </h3>
+              <p className="truncate text-sm text-muted" title={`@${player.username}`}>
+                @{player.username}
+              </p>
+            </div>
+            {player.is_pro && (
+              <ProBadge size="xs" className="mt-0.5 shrink-0 grow-0 basis-auto whitespace-nowrap" />
+            )}
           </div>
-          <p className="text-sm text-muted">@{player.username}</p>
           {(player.matches_played != null || player.matches_created != null) && (
-            <p className="mt-1.5 text-xs text-muted">
+            <p className="mt-1.5 truncate text-xs text-muted">
               <span className="font-semibold tabular-nums text-foreground/85">{player.matches_played ?? 0}</span>{" "}
               joined
               {" · "}
@@ -54,27 +62,29 @@ export function PlayerCard({
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-1.5 text-xs">
+      <div className="mt-4 flex min-w-0 flex-wrap items-center gap-1.5 text-xs">
         {player.role && (
-          <span className="rounded-full border border-border bg-surface-raised px-2.5 py-1 font-medium text-foreground/85">
+          <span className="max-w-full truncate rounded-full border border-border bg-surface-raised px-2.5 py-1 font-medium text-foreground/85">
             {labelFor(PLAYER_ROLES, player.role)}
           </span>
         )}
         {player.skill_level && (
-          <span className="rounded-full border border-border bg-surface-raised px-2.5 py-1 font-medium text-foreground/85">
+          <span className="max-w-full truncate rounded-full border border-border bg-surface-raised px-2.5 py-1 font-medium text-foreground/85">
             {labelFor(SKILL_LEVELS, player.skill_level)}
           </span>
         )}
         {hasDistance ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-lime/20 bg-lime/10 px-2.5 py-1 font-semibold text-lime-dim">
-            <MapPin className="h-3 w-3" aria-hidden />
-            {formatDistance(player.distance_km as number)}
-            {player.city ? ` · ${player.city}` : ""}
+          <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-lime/20 bg-lime/10 px-2.5 py-1 font-semibold text-lime-dim">
+            <MapPin className="h-3 w-3 shrink-0" aria-hidden />
+            <span className="truncate">
+              {formatDistance(player.distance_km as number)}
+              {player.city ? ` · ${player.city}` : ""}
+            </span>
           </span>
         ) : player.city ? (
-          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-raised px-2.5 py-1 font-medium text-foreground/80">
-            <MapPin className="h-3 w-3" aria-hidden />
-            {player.city}
+          <span className="inline-flex max-w-full items-center gap-1 truncate rounded-full border border-border bg-surface-raised px-2.5 py-1 font-medium text-foreground/80">
+            <MapPin className="h-3 w-3 shrink-0" aria-hidden />
+            <span className="truncate">{player.city}</span>
           </span>
         ) : null}
       </div>
