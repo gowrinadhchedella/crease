@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createMatchSchema } from "@/lib/validations/match";
+import { assertCanCreateMatch, assertCanRequestJoin } from "@/lib/pro-limits";
 
 export type MatchActionState = { error: string | null };
 
@@ -30,6 +31,8 @@ export async function createMatch(
     groundName: formData.get("groundName"),
     address: formData.get("address"),
     city: formData.get("city"),
+    contactPhone: formData.get("contactPhone"),
+    groundImageUrl: formData.get("groundImageUrl"),
     lat: formData.get("lat") || undefined,
     lng: formData.get("lng") || undefined,
     matchDate: formData.get("matchDate"),
@@ -47,6 +50,13 @@ export async function createMatch(
   if (!parsed.success) return { error: firstIssue(parsed) };
 
   const { supabase, user } = await requireUser();
+
+  try {
+    await assertCanCreateMatch(user.id);
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Match create limit reached" };
+  }
+
   const d = parsed.data;
 
   const teamACount = Math.min(Math.max(d.existingTeamACount, 0), d.playersPerTeam);
@@ -61,6 +71,8 @@ export async function createMatch(
       ground_name: d.groundName,
       address: d.address || null,
       city: d.city || null,
+      contact_phone: d.contactPhone || null,
+      ground_image_url: d.groundImageUrl || null,
       lat: d.lat ?? null,
       lng: d.lng ?? null,
       match_date: d.matchDate,
@@ -96,6 +108,31 @@ export async function createMatch(
 export async function requestToJoin(matchId: string, teamId: string, message?: string) {
   const { supabase, user } = await requireUser();
 
+  await assertCanRequestJoin(user.id);
+
+  const { data: existing } = await supabase
+    .from("join_requests")
+    .select("id, status")
+    .eq("match_id", matchId)
+    .eq("requester_id", user.id)
+    .eq("status", "pending")
+    .maybeSingle();
+
+  if (existing) {
+    throw new Error("You already have a pending request for this match");
+  }
+
+  const { data: alreadyIn } = await supabase
+    .from("match_participants")
+    .select("id")
+    .eq("match_id", matchId)
+    .eq("user_id", user.id)
+    .maybeSingle();
+
+  if (alreadyIn) {
+    throw new Error("You are already in this match");
+  }
+
   // is_pro is intentionally omitted here — a DB trigger (0022) sets the real
   // value from profiles.is_pro server-side, so client input can't spoof it.
   const { error } = await supabase.from("join_requests").insert({
@@ -104,7 +141,13 @@ export async function requestToJoin(matchId: string, teamId: string, message?: s
     requester_id: user.id,
     message: message || null,
   });
-  if (error) throw new Error(error.message.includes("duplicate") ? "You already have a pending request for this match" : error.message);
+  if (error) {
+    throw new Error(
+      error.message.includes("duplicate")
+        ? "You already have a pending request for this match"
+        : error.message
+    );
+  }
 
   const { data: match } = await supabase.from("matches").select("creator_id, title").eq("id", matchId).maybeSingle();
   const { data: requester } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
@@ -122,6 +165,8 @@ export async function requestToJoin(matchId: string, teamId: string, message?: s
   }
 
   revalidatePath(`/matches/${matchId}`);
+  revalidatePath("/matches");
+  revalidatePath("/dashboard");
 }
 
 export async function leaveMatch(participantId: string) {
@@ -130,4 +175,41 @@ export async function leaveMatch(participantId: string) {
   if (error) throw new Error(error.message);
   revalidatePath("/matches");
   revalidatePath("/my-matches");
+}
+
+export async function uploadGroundImage(
+  formData: FormData
+): Promise<{ error: string | null; url?: string }> {
+  const file = formData.get("file") as File | null;
+  if (!file || file.size === 0) return { error: "No file selected" };
+  if (!file.type.startsWith("image/")) return { error: "Please upload an image" };
+  if (file.size > 5 * 1024 * 1024) return { error: "Image must be under 5MB" };
+
+  const { supabase, user } = await requireUser();
+
+  try {
+    const { uploadImageToCloudinary, isCloudinaryConfigured } = await import("@/lib/cloudinary");
+
+    if (isCloudinaryConfigured()) {
+      const uploaded = await uploadImageToCloudinary(file, {
+        folder: "grounds",
+        publicId: `${user.id}-${Date.now()}`,
+        overwrite: false,
+      });
+      return { error: null, url: uploaded.url };
+    }
+
+    const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+    const path = `${user.id}/${Date.now()}-ground.${ext}`;
+    const { error: uploadError } = await supabase.storage
+      .from("grounds")
+      .upload(path, file, { upsert: false, cacheControl: "3600" });
+    if (uploadError) return { error: uploadError.message };
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from("grounds").getPublicUrl(path);
+    return { error: null, url: `${publicUrl}?v=${Date.now()}` };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Could not upload ground photo" };
+  }
 }

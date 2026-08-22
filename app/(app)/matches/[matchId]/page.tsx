@@ -1,8 +1,11 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/data";
+import { getMatchScorecard, getMatchScorePlayers } from "@/lib/data-social";
 import { MatchStatusBadge } from "@/components/matches/MatchStatusBadge";
 import { MatchDetailsClient } from "@/components/matches/MatchDetailsClient";
+import { MatchScorecard } from "@/components/matches/MatchScorecard";
+import { NavigateToGroundButton } from "@/components/location/NavigateToGroundButton";
 import { formatEntryFee, formatMatchDate, formatMatchTime } from "@/lib/format";
 import { labelFor, MATCH_FORMATS, SKILL_LEVELS } from "@/lib/constants";
 import type { Metadata } from "next";
@@ -67,6 +70,11 @@ export default async function MatchDetailsPage({
   }
 
   const viewerParticipant = (participants ?? []).find((p) => p.user_id === currentUser.id);
+
+  const [scorecard, scorePlayers] = await Promise.all([
+    getMatchScorecard(matchId),
+    getMatchScorePlayers(matchId),
+  ]);
 
   let pendingRequests: Awaited<ReturnType<typeof loadPendingRequests>> = [];
   let waitlist: Awaited<ReturnType<typeof loadWaitlist>> = [];
@@ -141,6 +149,7 @@ export default async function MatchDetailsPage({
         <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 text-sm sm:grid-cols-4">
           <Field label="Ground" value={match.ground_name} />
           <Field label="City" value={match.city ?? "—"} />
+          <Field label="Organizer phone" value={match.contact_phone ?? "—"} />
           <Field label="Date" value={formatMatchDate(match.match_date)} />
           <Field label="Time" value={formatMatchTime(match.start_time)} />
           <Field label="Format" value={labelFor(MATCH_FORMATS, match.format)} />
@@ -152,7 +161,37 @@ export default async function MatchDetailsPage({
           />
         </div>
 
-        {match.address && <p className="mt-4 text-xs text-muted">📍 {match.address}</p>}
+        {match.ground_image_url && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={match.ground_image_url}
+            alt={match.ground_name}
+            className="mt-5 h-56 w-full rounded-xl object-cover"
+          />
+        )}
+
+        {match.contact_phone && (
+          <p className="mt-4 text-sm">
+            📞{" "}
+            <a href={`tel:${match.contact_phone}`} className="font-semibold text-lime-dim hover:underline">
+              {match.contact_phone}
+            </a>
+          </p>
+        )}
+
+        {match.address && <p className="mt-2 text-xs text-muted">📍 {match.address}</p>}
+
+        <div className="mt-5 max-w-sm">
+          <NavigateToGroundButton
+            groundName={match.ground_name}
+            city={match.city}
+            address={match.address}
+            lat={match.lat}
+            lng={match.lng}
+            size="md"
+            variant="primary"
+          />
+        </div>
       </div>
 
       <div className="mt-6">
@@ -189,6 +228,14 @@ export default async function MatchDetailsPage({
           }
         />
       </div>
+
+      <MatchScorecard
+        matchId={matchId}
+        matchStatus={match.status}
+        isOrganizer={isOrganizer}
+        players={scorePlayers}
+        initialInnings={scorecard}
+      />
     </div>
   );
 }

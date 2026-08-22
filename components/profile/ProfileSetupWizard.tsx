@@ -76,7 +76,14 @@ export function ProfileSetupWizard({
             </div>
             <div>
               <Label htmlFor="username">Username</Label>
-              <Input id="username" name="username" defaultValue={profile.username} required />
+              <Input
+                id="username"
+                name="username"
+                defaultValue={profile.username}
+                required
+                maxLength={32}
+                autoComplete="username"
+              />
             </div>
             <div>
               <Label htmlFor="bio">Bio</Label>

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Input, Label, Select, Textarea } from "@/components/ui/Input";
 import { RadioCards } from "@/components/profile/RadioCards";
 import { LocationField } from "@/components/profile/LocationField";
+import { GroundImageUploader } from "@/components/matches/GroundImageUploader";
 import { BALL_TYPES, MATCH_FORMATS, SKILL_LEVELS, TEAM_SIZE_PRESETS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
@@ -17,8 +18,9 @@ export function CreateMatchForm() {
 
   return (
     <form action={formAction} className="space-y-6">
-      <section className="rounded-2xl border border-border bg-surface p-6">
-        <h2 className="text-lg font-bold">Match Details</h2>
+      <section className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
+        <h2 className="text-lg font-bold tracking-tight">Match Details</h2>
+        <p className="mt-1 text-sm text-muted">Name your game and set expectations for players.</p>
         <div className="mt-4 space-y-4">
           <div>
             <Label htmlFor="title">Match name</Label>
@@ -31,8 +33,9 @@ export function CreateMatchForm() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-surface p-6">
-        <h2 className="text-lg font-bold">Location</h2>
+      <section className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
+        <h2 className="text-lg font-bold tracking-tight">Location</h2>
+        <p className="mt-1 text-sm text-muted">Help players find the ground and reach you.</p>
         <div className="mt-4 space-y-4">
           <div>
             <Label htmlFor="groundName">Ground name</Label>
@@ -43,11 +46,29 @@ export function CreateMatchForm() {
             <Input id="address" name="address" placeholder="Street, landmark" />
           </div>
           <LocationField />
+          <div>
+            <Label htmlFor="contactPhone">Organizer phone number</Label>
+            <Input
+              id="contactPhone"
+              name="contactPhone"
+              type="tel"
+              placeholder="e.g. +91 98765 43210"
+              autoComplete="tel"
+            />
+            <p className="mt-1.5 text-xs text-muted">
+              Shown on the match page so players can reach you about the game.
+            </p>
+          </div>
+          <div>
+            <Label>Ground photo</Label>
+            <GroundImageUploader />
+          </div>
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-surface p-6">
-        <h2 className="text-lg font-bold">Date &amp; Time</h2>
+      <section className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
+        <h2 className="text-lg font-bold tracking-tight">Date &amp; Time</h2>
+        <p className="mt-1 text-sm text-muted">When does the match start?</p>
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
             <Label htmlFor="matchDate">Date</Label>
@@ -64,8 +85,9 @@ export function CreateMatchForm() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-surface p-6">
-        <h2 className="text-lg font-bold">Format</h2>
+      <section className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
+        <h2 className="text-lg font-bold tracking-tight">Format</h2>
+        <p className="mt-1 text-sm text-muted">Ball type, overs, and who can join.</p>
         <div className="mt-4 space-y-4">
           <div>
             <Label>Match format</Label>
@@ -99,8 +121,9 @@ export function CreateMatchForm() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-border bg-surface p-6">
-        <h2 className="text-lg font-bold">Team Size</h2>
+      <section className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
+        <h2 className="text-lg font-bold tracking-tight">Team Size</h2>
+        <p className="mt-1 text-sm text-muted">Set slots for Team A and Team B.</p>
         <div className="mt-4 space-y-4">
           <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
             {TEAM_SIZE_PRESETS.map((size) => (
@@ -154,11 +177,17 @@ export function CreateMatchForm() {
         </div>
       </section>
 
-      {state.error && <p className="text-sm text-red-400">{state.error}</p>}
+      {state.error && (
+        <p className="rounded-xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-300" role="alert">
+          {state.error}
+        </p>
+      )}
 
-      <Button type="submit" size="lg" className="w-full" disabled={pending}>
-        {pending ? "Creating match…" : "Create Match"}
-      </Button>
+      <div className="sticky bottom-20 z-10 -mx-1 border-t border-border/60 bg-background/90 px-1 py-3 backdrop-blur-md md:static md:border-0 md:bg-transparent md:p-0 md:backdrop-blur-none">
+        <Button type="submit" size="lg" className="w-full" disabled={pending}>
+          {pending ? "Creating match…" : "Create Match"}
+        </Button>
+      </div>
     </form>
   );
 }

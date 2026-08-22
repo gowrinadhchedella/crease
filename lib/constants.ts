@@ -67,6 +67,29 @@ export const TEAM_SIZE_PRESETS = [5, 7, 8, 11, 15] as const;
 export const CREASE_PRO_PRICE_INR = 100;
 export const CREASE_PRO_PRICE_PAISE = CREASE_PRO_PRICE_INR * 100;
 
+/** Free-plan monthly caps (calendar month, UTC). Pro = unlimited. */
+export const FREE_MATCH_CREATE_LIMIT = 2;
+export const FREE_JOIN_REQUEST_LIMIT = 5;
+
+export const FREE_PLAN_FEATURES = [
+  "Create a cricket profile",
+  "Find players & grounds",
+  `Create up to ${FREE_MATCH_CREATE_LIMIT} matches / month`,
+  `Send up to ${FREE_JOIN_REQUEST_LIMIT} join requests / month`,
+  "Standard place in join queues",
+  "Connect with players",
+] as const;
+
+export const PRO_PLAN_FEATURES = [
+  "Unlimited match creation every month",
+  "Unlimited join requests every month",
+  "Priority placement in match join queues",
+  "Higher visibility in player discovery",
+  "Pro badge on your profile",
+  "Early access feel for nearby match discovery",
+  "Navigate to grounds with one tap",
+] as const;
+
 export const NOTIFICATION_LABELS: Record<string, string> = {
   join_request_received: "New join request",
   join_request_accepted: "Join request accepted",

@@ -11,6 +11,14 @@
   --lime-dim: #d4a84a;
   --lime-foreground: #1a140c;
   --wood: #b8956a;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --shadow-card: 0 8px 28px rgba(0, 0, 0, 0.28);
+  --shadow-card-hover: 0 14px 36px rgba(0, 0, 0, 0.38), 0 0 0 1px rgba(232, 197, 107, 0.12);
+  --shadow-lime: 0 6px 20px rgba(232, 197, 107, 0.22);
+  --ring-focus: 0 0 0 3px rgba(232, 197, 107, 0.22);
 }
 
 @theme inline {
@@ -28,12 +36,24 @@
   --font-mono: var(--font-geist-mono);
   --animate-fade-up: fade-up 0.6s ease-out both;
   --animate-pulse-lime: pulse-lime 2s ease-in-out infinite;
+  --animate-section-enter: section-enter 0.55s ease-out both;
 }
 
 @keyframes fade-up {
   from {
     opacity: 0;
     transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes section-enter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -101,8 +121,48 @@ body {
   text-shadow: 0 0 22px rgba(232, 197, 107, 0.35);
 }
 
+.card-lift {
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.card-lift:hover {
+  border-color: rgba(232, 197, 107, 0.4);
+  box-shadow: var(--shadow-card-hover);
+  transform: translateY(-2px);
+}
+
+.section-enter {
+  animation: var(--animate-section-enter);
+}
+
+.focus-ring:focus-visible {
+  outline: none;
+  box-shadow: var(--ring-focus);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  * {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  .card-lift:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .section-enter,
+  .animate-fade-up {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

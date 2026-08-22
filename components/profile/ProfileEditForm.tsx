@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect } from "react";
+import { useActionState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
   saveBasicInfo,
@@ -41,14 +41,30 @@ export function ProfileEditForm({
     saveCricketDetails,
     initialState
   );
+  const sawBasicSuccess = useRef(false);
+  const sawCricketSuccess = useRef(false);
 
   useEffect(() => {
-    if (basicState.success) toast.push("Profile updated", "success");
-  }, [basicState.success, toast]);
+    if (basicPending) {
+      sawBasicSuccess.current = false;
+      return;
+    }
+    if (basicState.success && !sawBasicSuccess.current) {
+      sawBasicSuccess.current = true;
+      toast.push("Profile updated", "success");
+    }
+  }, [basicState.success, basicPending, toast]);
 
   useEffect(() => {
-    if (cricketState.success) toast.push("Cricket details updated", "success");
-  }, [cricketState.success, toast]);
+    if (cricketPending) {
+      sawCricketSuccess.current = false;
+      return;
+    }
+    if (cricketState.success && !sawCricketSuccess.current) {
+      sawCricketSuccess.current = true;
+      toast.push("Cricket details updated", "success");
+    }
+  }, [cricketState.success, cricketPending, toast]);
 
   return (
     <div className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6">
@@ -69,7 +85,14 @@ export function ProfileEditForm({
           </div>
           <div>
             <Label htmlFor="username">Username</Label>
-            <Input id="username" name="username" defaultValue={profile.username} required />
+            <Input
+              id="username"
+              name="username"
+              defaultValue={profile.username}
+              required
+              maxLength={32}
+              autoComplete="username"
+            />
           </div>
           <div>
             <Label htmlFor="bio">Bio</Label>

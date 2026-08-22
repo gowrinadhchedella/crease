@@ -339,12 +339,14 @@ export type Database = {
           ball_type: Database["public"]["Enums"]["ball_type"]
           cancellation_reason: string | null
           city: string | null
+          contact_phone: string | null
           created_at: string
           creator_id: string
           description: string | null
           end_time: string | null
           entry_fee: number
           format: Database["public"]["Enums"]["match_format"]
+          ground_image_url: string | null
           ground_name: string
           id: string
           lat: number | null
@@ -363,12 +365,14 @@ export type Database = {
           ball_type?: Database["public"]["Enums"]["ball_type"]
           cancellation_reason?: string | null
           city?: string | null
+          contact_phone?: string | null
           created_at?: string
           creator_id: string
           description?: string | null
           end_time?: string | null
           entry_fee?: number
           format?: Database["public"]["Enums"]["match_format"]
+          ground_image_url?: string | null
           ground_name: string
           id?: string
           lat?: number | null
@@ -387,12 +391,14 @@ export type Database = {
           ball_type?: Database["public"]["Enums"]["ball_type"]
           cancellation_reason?: string | null
           city?: string | null
+          contact_phone?: string | null
           created_at?: string
           creator_id?: string
           description?: string | null
           end_time?: string | null
           entry_fee?: number
           format?: Database["public"]["Enums"]["match_format"]
+          ground_image_url?: string | null
           ground_name?: string
           id?: string
           lat?: number | null
@@ -410,6 +416,200 @@ export type Database = {
           {
             foreignKeyName: "matches_creator_id_fkey"
             columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_innings: {
+        Row: {
+          batting_team: Database["public"]["Enums"]["team_label"]
+          created_at: string
+          extras: number
+          id: string
+          innings_number: number
+          match_id: string
+          overs: number
+          runs: number
+          updated_at: string
+          wickets: number
+        }
+        Insert: {
+          batting_team: Database["public"]["Enums"]["team_label"]
+          created_at?: string
+          extras?: number
+          id?: string
+          innings_number: number
+          match_id: string
+          overs?: number
+          runs?: number
+          updated_at?: string
+          wickets?: number
+        }
+        Update: {
+          batting_team?: Database["public"]["Enums"]["team_label"]
+          created_at?: string
+          extras?: number
+          id?: string
+          innings_number?: number
+          match_id?: string
+          overs?: number
+          runs?: number
+          updated_at?: string
+          wickets?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_innings_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      batting_entries: {
+        Row: {
+          balls: number
+          batting_order: number
+          created_at: string
+          dismissal: string
+          fours: number
+          id: string
+          innings_id: string
+          runs: number
+          sixes: number
+          user_id: string
+        }
+        Insert: {
+          balls?: number
+          batting_order?: number
+          created_at?: string
+          dismissal?: string
+          fours?: number
+          id?: string
+          innings_id: string
+          runs?: number
+          sixes?: number
+          user_id: string
+        }
+        Update: {
+          balls?: number
+          batting_order?: number
+          created_at?: string
+          dismissal?: string
+          fours?: number
+          id?: string
+          innings_id?: string
+          runs?: number
+          sixes?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "batting_entries_innings_id_fkey"
+            columns: ["innings_id"]
+            isOneToOne: false
+            referencedRelation: "match_innings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "batting_entries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bowling_entries: {
+        Row: {
+          created_at: string
+          id: string
+          innings_id: string
+          maidens: number
+          overs: number
+          runs: number
+          user_id: string
+          wickets: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          innings_id: string
+          maidens?: number
+          overs?: number
+          runs?: number
+          user_id: string
+          wickets?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          innings_id?: string
+          maidens?: number
+          overs?: number
+          runs?: number
+          user_id?: string
+          wickets?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bowling_entries_innings_id_fkey"
+            columns: ["innings_id"]
+            isOneToOne: false
+            referencedRelation: "match_innings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bowling_entries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      posts: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          image_url: string | null
+          match_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          match_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          match_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "posts_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -757,6 +957,7 @@ export type Database = {
           address: string
           ball_type: Database["public"]["Enums"]["ball_type"]
           city: string
+          contact_phone: string
           created_at: string
           creator_id: string
           description: string
@@ -764,6 +965,7 @@ export type Database = {
           end_time: string
           entry_fee: number
           format: Database["public"]["Enums"]["match_format"]
+          ground_image_url: string
           ground_name: string
           id: string
           lat: number
@@ -815,6 +1017,40 @@ export type Database = {
         Returns: undefined
       }
       try_fill_slot: { Args: { p_team_id: string }; Returns: number }
+      top_batsmen: {
+        Args: { p_limit?: number }
+        Returns: {
+          user_id: string
+          full_name: string
+          username: string
+          avatar_url: string
+          is_pro: boolean
+          matches: number
+          runs: number
+          balls: number
+          fours: number
+          sixes: number
+          average: number
+          strike_rate: number
+        }[]
+      }
+      top_bowlers: {
+        Args: { p_limit?: number }
+        Returns: {
+          user_id: string
+          full_name: string
+          username: string
+          avatar_url: string
+          is_pro: boolean
+          matches: number
+          overs: number
+          maidens: number
+          runs: number
+          wickets: number
+          economy: number
+          average: number
+        }[]
+      }
     }
     Enums: {
       availability_status: "available" | "unavailable"

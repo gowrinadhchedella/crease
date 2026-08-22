@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { Suspense } from "react";
 import { signUp, type AuthActionState } from "@/app/(auth)/actions";
 import { Button } from "@/components/ui/Button";
 import { Input, Label } from "@/components/ui/Input";
@@ -9,7 +10,7 @@ import { SmoothLink } from "@/components/transitions/SmoothLink";
 
 const initialState: AuthActionState = { error: null };
 
-export function SignUpForm() {
+function SignUpFormInner() {
   const [state, formAction, pending] = useActionState(signUp, initialState);
 
   return (
@@ -19,7 +20,17 @@ export function SignUpForm() {
         Join Crease and start building your cricket profile.
       </p>
 
-      <form action={formAction} className="mt-6 space-y-4">
+      <div className="mt-6">
+        <GoogleSignInButton label="Sign up with Google" />
+      </div>
+
+      <div className="my-6 flex items-center gap-3 text-xs text-muted">
+        <div className="h-px flex-1 bg-border" />
+        OR
+        <div className="h-px flex-1 bg-border" />
+      </div>
+
+      <form action={formAction} className="space-y-4">
         <div>
           <Label htmlFor="fullName">Full name</Label>
           <Input id="fullName" name="fullName" required autoComplete="name" />
@@ -30,8 +41,10 @@ export function SignUpForm() {
             id="username"
             name="username"
             required
+            maxLength={32}
             pattern="[a-z0-9_]+"
             placeholder="e.g. arjun_reddy"
+            autoComplete="username"
           />
         </div>
         <div>
@@ -53,17 +66,9 @@ export function SignUpForm() {
         {state.error && <p className="text-sm text-red-400">{state.error}</p>}
 
         <Button type="submit" className="w-full" disabled={pending}>
-          {pending ? "Creating account…" : "Sign Up"}
+          {pending ? "Creating account…" : "Sign Up with email"}
         </Button>
       </form>
-
-      <div className="my-6 flex items-center gap-3 text-xs text-muted">
-        <div className="h-px flex-1 bg-border" />
-        OR
-        <div className="h-px flex-1 bg-border" />
-      </div>
-
-      <GoogleSignInButton />
 
       <p className="mt-6 text-center text-sm text-muted">
         Already have an account?{" "}
@@ -72,5 +77,13 @@ export function SignUpForm() {
         </SmoothLink>
       </p>
     </div>
+  );
+}
+
+export function SignUpForm() {
+  return (
+    <Suspense fallback={<div className="text-sm text-muted">Loading…</div>}>
+      <SignUpFormInner />
+    </Suspense>
   );
 }

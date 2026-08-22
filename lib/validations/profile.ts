@@ -5,8 +5,9 @@ export const basicInfoSchema = z.object({
   username: z
     .string()
     .trim()
+    .toLowerCase()
     .min(3, "At least 3 characters")
-    .max(24)
+    .max(32, "Username must be 32 characters or fewer")
     .regex(/^[a-z0-9_]+$/, "Lowercase letters, numbers, and underscores only"),
   bio: z.string().trim().max(280, "Keep it under 280 characters").optional().or(z.literal("")),
   age: z.preprocess(

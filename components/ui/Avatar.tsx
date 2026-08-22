@@ -8,6 +8,21 @@ const sizes = {
   xl: "h-24 w-24 text-2xl",
 };
 
+function isAllowedRemote(src: string) {
+  try {
+    const host = new URL(src).hostname;
+    return (
+      host === "res.cloudinary.com" ||
+      host.endsWith(".supabase.co") ||
+      host === "lh3.googleusercontent.com" ||
+      host.endsWith(".googleusercontent.com") ||
+      host === "127.0.0.1"
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function Avatar({
   src,
   name,
@@ -29,7 +44,12 @@ export function Avatar({
   if (src) {
     return (
       <div className={cn("relative overflow-hidden rounded-full bg-surface-raised", sizes[size], className)}>
-        <Image src={src} alt={name} fill sizes="96px" className="object-cover" />
+        {isAllowedRemote(src) ? (
+          <Image src={src} alt={name} fill sizes="96px" className="object-cover" unoptimized />
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={src} alt={name} className="h-full w-full object-cover" />
+        )}
       </div>
     );
   }

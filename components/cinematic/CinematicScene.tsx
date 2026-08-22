@@ -43,6 +43,13 @@ function prefersReducedMotion() {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+function isMobileDevice() {
+  return (
+    window.matchMedia("(pointer: coarse)").matches ||
+    window.matchMedia("(max-width: 767px)").matches
+  );
+}
+
 export function CinematicScene({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -50,8 +57,10 @@ export function CinematicScene({ children }: { children: ReactNode }) {
   const rafRef = useRef<number | null>(null);
   const readyRef = useRef(false);
   const reducedRef = useRef(false);
+  const mobileRef = useRef(false);
   const runningRef = useRef(false);
   const dirtyRef = useRef(true);
+  const lastDrawnFrameRef = useRef(-1);
 
   const frameRef = useRef(0);
   const pointerRef = useRef({ x: 0, y: 0 });
@@ -76,19 +85,21 @@ export function CinematicScene({ children }: { children: ReactNode }) {
   const sizeCanvas = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const mobile = mobileRef.current;
+    const dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1 : 1.25);
     const w = window.innerWidth;
     const h = window.innerHeight;
     canvas.width = Math.max(1, Math.round(w * dpr));
     canvas.height = Math.max(1, Math.round(h * dpr));
-    const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
+    const ctx = canvas.getContext("2d", { alpha: true, desynchronized: true });
     if (ctx) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "medium";
+      ctx.imageSmoothingQuality = mobile ? "low" : "medium";
       ctxRef.current = ctx;
     }
     dirtyRef.current = true;
+    lastDrawnFrameRef.current = -1;
   }, []);
 
   const stopLoop = useCallback(() => {
@@ -97,6 +108,24 @@ export function CinematicScene({ children }: { children: ReactNode }) {
       rafRef.current = null;
     }
     runningRef.current = false;
+  }, []);
+
+  const pickReadyFrame = useCallback((index: number) => {
+    const images = imagesRef.current;
+    const clamped = Math.min(Math.max(Math.round(index), 0), FRAME_COUNT - 1);
+    const direct = images[clamped];
+    if (direct?.complete && direct.naturalWidth > 0) return { img: direct, index: clamped };
+    for (let d = 1; d <= 8; d++) {
+      const lo = clamped - d;
+      const hi = clamped + d;
+      if (lo >= 0 && images[lo]?.complete && images[lo].naturalWidth > 0) {
+        return { img: images[lo], index: lo };
+      }
+      if (hi < FRAME_COUNT && images[hi]?.complete && images[hi].naturalWidth > 0) {
+        return { img: images[hi], index: hi };
+      }
+    }
+    return null;
   }, []);
 
   const startLoop = useCallback(() => {
@@ -114,6 +143,7 @@ export function CinematicScene({ children }: { children: ReactNode }) {
       }
 
       const onHome = onHomeRef.current;
+      const mobile = mobileRef.current;
       const dollying = !!dollyRef.current;
       let stillMoving = dollying;
 
@@ -129,18 +159,30 @@ export function CinematicScene({ children }: { children: ReactNode }) {
           resolve();
         }
       } else if (onHome && !reducedRef.current) {
+        // Mobile: step through fewer frames & snap (no float lerp) — kills scroll stutter.
+        const step = mobile ? 3 : 1;
         const scrollFrame = scrollProgressRef.current * (FRAME_COUNT - 1);
-        const target = Math.min(Math.max(scrollFrame, 0), FRAME_COUNT - 1);
-        const prev = frameRef.current;
-        frameRef.current += (target - frameRef.current) * 0.14;
-        if (Math.abs(frameRef.current - prev) > 0.01) {
-          dirtyRef.current = true;
-          stillMoving = true;
+        const target = Math.min(
+          Math.max(Math.round(scrollFrame / step) * step, 0),
+          FRAME_COUNT - 1
+        );
+        if (mobile) {
+          if (frameRef.current !== target) {
+            frameRef.current = target;
+            dirtyRef.current = true;
+          }
+        } else {
+          const prev = frameRef.current;
+          frameRef.current += (target - frameRef.current) * 0.14;
+          if (Math.abs(frameRef.current - prev) > 0.01) {
+            dirtyRef.current = true;
+            stillMoving = true;
+          }
         }
       } else if (!onHome) {
         const rest = APP_REST_FRAME;
         if (Math.abs(frameRef.current - rest) > 0.2) {
-          frameRef.current += (rest - frameRef.current) * 0.2;
+          frameRef.current += (rest - frameRef.current) * (mobile ? 0.35 : 0.2);
           dirtyRef.current = true;
           stillMoving = true;
         } else {
@@ -148,7 +190,7 @@ export function CinematicScene({ children }: { children: ReactNode }) {
         }
       }
 
-      if (onHome && !reducedRef.current) {
+      if (onHome && !reducedRef.current && !mobile) {
         const px = pointerRef.current.x;
         const py = pointerRef.current.y;
         pointerRef.current.x += (pointerTargetRef.current.x - px) * 0.06;
@@ -169,27 +211,33 @@ export function CinematicScene({ children }: { children: ReactNode }) {
         dirtyRef.current = false;
         const f = Math.min(Math.max(frameRef.current, 0), FRAME_COUNT - 1);
         const i0 = Math.floor(f);
-        const imgA = imagesRef.current[i0];
-        if (imgA) {
-          const panX = onHome ? pointerRef.current.x * 0.2 : 0;
-          const panY = onHome ? pointerRef.current.y * 0.12 : 0;
-          const zoom = onHome ? 1.14 : 1.08;
-          if (onHome || dollying) {
-            const i1 = Math.min(i0 + 1, FRAME_COUNT - 1);
-            const mix = f - i0;
-            drawBlendedCover(
-              ctx,
-              imgA,
-              imagesRef.current[i1],
-              mix,
-              window.innerWidth,
-              window.innerHeight,
-              panX,
-              panY,
-              zoom
-            );
-          } else {
-            drawCoverFrame(ctx, imgA, window.innerWidth, window.innerHeight, 0, 0, zoom);
+        // Skip redundant draws on mobile when the same frame is still showing.
+        if (mobile && i0 === lastDrawnFrameRef.current && !dollying) {
+          // no-op
+        } else {
+          const picked = pickReadyFrame(i0);
+          if (picked) {
+            const panX = onHome && !mobile ? pointerRef.current.x * 0.2 : 0;
+            const panY = onHome && !mobile ? pointerRef.current.y * 0.12 : 0;
+            const zoom = onHome ? (mobile ? 1.1 : 1.14) : 1.08;
+            if (onHome && !mobile) {
+              const i1 = Math.min(i0 + 1, FRAME_COUNT - 1);
+              const mix = f - i0;
+              drawBlendedCover(
+                ctx,
+                picked.img,
+                imagesRef.current[i1],
+                mix,
+                window.innerWidth,
+                window.innerHeight,
+                panX,
+                panY,
+                zoom
+              );
+            } else {
+              drawCoverFrame(ctx, picked.img, window.innerWidth, window.innerHeight, 0, 0, zoom);
+            }
+            lastDrawnFrameRef.current = picked.index;
           }
         }
       }
@@ -199,15 +247,22 @@ export function CinematicScene({ children }: { children: ReactNode }) {
         return;
       }
 
+      // Mobile home: stop the loop when idle so scrolling stays buttery.
+      if (!stillMoving && onHome && mobile && !dollyRef.current) {
+        stopLoop();
+        return;
+      }
+
       rafRef.current = requestAnimationFrame(tick);
     };
 
     rafRef.current = requestAnimationFrame(tick);
-  }, [stopLoop]);
+  }, [pickReadyFrame, stopLoop]);
 
   useEffect(() => {
     let cancelled = false;
     reducedRef.current = prefersReducedMotion();
+    mobileRef.current = isMobileDevice();
     onHomeRef.current = pathname === "/";
     sizeCanvas();
 
@@ -221,7 +276,7 @@ export function CinematicScene({ children }: { children: ReactNode }) {
 
     function onPointerMove(e: PointerEvent) {
       if (e.pointerType === "touch") return;
-      if (!onHomeRef.current) return;
+      if (!onHomeRef.current || mobileRef.current) return;
       const x = (e.clientX / window.innerWidth) * 2 - 1;
       const y = (e.clientY / window.innerHeight) * 2 - 1;
       pointerTargetRef.current.x = Math.max(-1, Math.min(1, x));
@@ -231,6 +286,7 @@ export function CinematicScene({ children }: { children: ReactNode }) {
     }
 
     function onResize() {
+      mobileRef.current = isMobileDevice();
       sizeCanvas();
       dirtyRef.current = true;
       startLoop();
@@ -266,6 +322,7 @@ export function CinematicScene({ children }: { children: ReactNode }) {
       pointerRef.current = { x: 0, y: 0 };
     }
     dirtyRef.current = true;
+    lastDrawnFrameRef.current = -1;
     startLoop();
   }, [pathname, startLoop]);
 
@@ -277,9 +334,10 @@ export function CinematicScene({ children }: { children: ReactNode }) {
         if (onHomeRef.current) startLoop();
       },
       dolly: (toFrame: number, durationMs = 280) => {
-        if (reducedRef.current) {
+        if (reducedRef.current || mobileRef.current) {
           frameRef.current = toFrame;
           dirtyRef.current = true;
+          lastDrawnFrameRef.current = -1;
           startLoop();
           return Promise.resolve();
         }

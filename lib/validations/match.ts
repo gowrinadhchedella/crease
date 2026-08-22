@@ -6,6 +6,18 @@ export const createMatchSchema = z.object({
   groundName: z.string().trim().min(2, "Enter the ground name").max(120),
   address: z.string().trim().max(200).optional().or(z.literal("")),
   city: z.string().trim().max(80).optional().or(z.literal("")),
+  contactPhone: z.preprocess(
+    (v) => (v === "" || v == null ? undefined : String(v).trim()),
+    z
+      .string()
+      .max(20)
+      .regex(/^[+0-9][0-9\s-]{7,18}$/, "Enter a valid phone number")
+      .optional()
+  ),
+  groundImageUrl: z.preprocess(
+    (v) => (v === "" || v == null ? undefined : v),
+    z.string().url().optional()
+  ),
   lat: z.preprocess(
     (v) => (v === "" || v == null ? undefined : v),
     z.coerce.number().optional()

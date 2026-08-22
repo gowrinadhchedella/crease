@@ -21,32 +21,35 @@ const steps = [
 
 export function HowItWorks() {
   return (
-    <section className="relative px-4 py-24 sm:px-6">
+    <section className="relative border-y border-border/40 bg-background/85 px-4 py-20 backdrop-blur-md sm:px-6 sm:py-24">
       <div className="mx-auto max-w-6xl">
-        <div className="text-center">
+        <div className="section-enter text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.3em] text-lime">How Crease Works</p>
           <h2 className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">
             Three steps to your next match
           </h2>
+          <p className="mx-auto mt-3 max-w-lg text-sm text-muted sm:text-base">
+            From profile to pitch in minutes — without the group-chat scramble.
+          </p>
         </div>
 
-        <div className="mt-14 grid gap-6 sm:grid-cols-3">
+        <div className="mt-12 grid gap-5 sm:mt-14 sm:grid-cols-3 sm:gap-6">
           {steps.map((step, i) => (
             <div
               key={step.number}
-              className="animate-fade-up relative rounded-2xl border border-border bg-surface p-7"
-              style={{ animationDelay: `${i * 0.1}s` }}
+              className="card-lift relative rounded-2xl border border-border bg-surface p-7 shadow-[var(--shadow-card)]"
+              style={{ animationDelay: `${i * 0.08}s` }}
             >
-              <span className="absolute right-6 top-6 text-4xl font-black text-white/10">
+              <span className="absolute right-6 top-6 text-4xl font-black text-white/[0.08]">
                 {step.number}
               </span>
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-lime/10 text-2xl">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl border border-lime/20 bg-lime/10 text-2xl">
                 {step.icon}
               </div>
-              <h3 className="mt-5 text-lg font-bold">{step.title}</h3>
+              <h3 className="mt-5 text-lg font-bold tracking-tight">{step.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-muted">{step.description}</p>
               {i < steps.length - 1 && (
-                <div className="absolute -right-3 top-1/2 hidden -translate-y-1/2 text-lime-dim/40 sm:block">
+                <div className="absolute -right-3 top-1/2 hidden -translate-y-1/2 text-lime-dim/40 sm:block" aria-hidden>
                   →
                 </div>
               )}

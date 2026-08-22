@@ -9,13 +9,15 @@ export function ScrollFrameHero() {
   const overlayRef = useRef<HTMLDivElement>(null);
   const scrollHintRef = useRef<HTMLDivElement>(null);
   const cinematic = useCinematicOptional();
+  const rafScrollRef = useRef<number | null>(null);
 
   useEffect(() => {
     const html = document.documentElement;
     const previousScrollBehavior = html.style.scrollBehavior;
     html.style.scrollBehavior = "auto";
 
-    function onScroll() {
+    function applyScroll() {
+      rafScrollRef.current = null;
       const wrapper = wrapperRef.current;
       if (!wrapper) return;
 
@@ -34,45 +36,52 @@ export function ScrollFrameHero() {
       }
     }
 
-    onScroll();
+    function onScroll() {
+      // Coalesce scroll events to one paint per frame (critical on phones).
+      if (rafScrollRef.current != null) return;
+      rafScrollRef.current = requestAnimationFrame(applyScroll);
+    }
+
+    applyScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       html.style.scrollBehavior = previousScrollBehavior;
       window.removeEventListener("scroll", onScroll);
+      if (rafScrollRef.current != null) cancelAnimationFrame(rafScrollRef.current);
       cinematic?.setScrollProgress(0);
     };
   }, [cinematic]);
 
   return (
-    <section ref={wrapperRef} className="relative h-[165vh]">
+    <section ref={wrapperRef} className="relative h-[130vh] md:h-[165vh]">
       <div className="sticky top-0 h-dvh w-full overflow-hidden">
         <div
           ref={overlayRef}
-          className="absolute inset-0 flex flex-col items-center justify-center px-4 text-center"
+          className="absolute inset-0 flex flex-col items-center justify-center px-4 text-center sm:px-6"
         >
-          <p className="animate-fade-up mb-4 text-xs font-semibold uppercase tracking-[0.35em] text-lime">
+          <p className="animate-fade-up mb-3 text-[11px] font-semibold uppercase tracking-[0.4em] text-lime sm:mb-4 sm:text-xs">
             Crease
           </p>
-          <h1 className="animate-fade-up max-w-4xl text-4xl font-black leading-[1.05] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
+          <h1 className="animate-fade-up max-w-4xl text-[2.35rem] font-black leading-[1.02] tracking-tight text-foreground sm:text-6xl lg:text-7xl">
             No Team? No Problem.
           </h1>
           <p
-            className="animate-fade-up mt-6 max-w-xl text-balance text-base text-muted sm:text-lg"
+            className="animate-fade-up mt-5 max-w-lg text-balance text-[15px] leading-relaxed text-muted sm:mt-6 sm:text-lg"
             style={{ animationDelay: "0.1s" }}
           >
             Find nearby cricket players, complete your team, discover matches, and get back on the pitch.
           </p>
           <div
-            className="animate-fade-up mt-8 flex flex-col items-center gap-3 sm:flex-row"
+            className="animate-fade-up mt-8 flex w-full max-w-md flex-col items-stretch gap-2.5 sm:mt-9 sm:max-w-none sm:flex-row sm:items-center sm:justify-center sm:gap-3"
             style={{ animationDelay: "0.2s" }}
           >
-            <Button href="/matches" size="lg">
+            <Button href="/matches" size="lg" className="w-full sm:w-auto">
               Find a Match
             </Button>
-            <Button href="/players" size="lg" variant="secondary">
+            <Button href="/players" size="lg" variant="secondary" className="w-full sm:w-auto">
               Find Players
             </Button>
-            <Button href="/matches/create" size="lg" variant="outline">
+            <Button href="/matches/create" size="lg" variant="outline" className="w-full sm:w-auto">
               Create a Match
             </Button>
           </div>
@@ -80,9 +89,10 @@ export function ScrollFrameHero() {
 
         <div
           ref={scrollHintRef}
-          className="absolute bottom-8 left-1/2 -translate-x-1/2 text-xs font-medium uppercase tracking-widest text-muted"
+          className="absolute bottom-8 left-1/2 -translate-x-1/2 text-[11px] font-medium uppercase tracking-[0.28em] text-muted"
         >
-          Move pointer · Scroll
+          <span className="md:hidden">Scroll</span>
+          <span className="hidden md:inline">Move pointer · Scroll</span>
         </div>
       </div>
     </section>

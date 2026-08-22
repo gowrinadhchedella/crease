@@ -1,11 +1,13 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, connectionStateFor, getMyCreatedUpcomingMatches } from "@/lib/data";
+import { getPlayerMatchCounts, getPlayerCareerSnippet } from "@/lib/data-social";
 import { Avatar } from "@/components/ui/Avatar";
 import { ProBadge } from "@/components/shared/ProBadge";
 import { AvailabilityBadge } from "@/components/shared/AvailabilityBadge";
 import { ConnectionButton } from "@/components/connections/ConnectionButton";
 import { InviteToMatchButton } from "@/components/matches/InviteToMatchButton";
+import { MatchCountBadges } from "@/components/profile/MatchCountBadges";
 import {
   BALL_PREFERENCES,
   BATTING_STYLES,
@@ -57,8 +59,21 @@ export default async function PublicPlayerProfilePage({
     .maybeSingle();
 
   const connectionState = connectionStateFor(currentUser.id, userId, connectionRow ?? undefined);
-  const cd = profile.cricket_details;
+  const cd = profile.cricket_details as {
+    role: string;
+    batting_style: string;
+    bowling_style: string;
+    skill_level: string;
+    ball_preference: string;
+    preferred_time: string;
+    preferred_days: string[];
+    availability_status: "available" | "unavailable";
+  } | null;
   const myMatches = await getMyCreatedUpcomingMatches(currentUser.id);
+  const [counts, career] = await Promise.all([
+    getPlayerMatchCounts(userId),
+    getPlayerCareerSnippet(userId),
+  ]);
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
@@ -72,6 +87,10 @@ export default async function PublicPlayerProfilePage({
           <p className="text-sm text-muted">@{profile.username}</p>
           {profile.city && <p className="mt-1 text-sm text-muted">📍 {profile.city}</p>}
           {profile.bio && <p className="mt-2 text-sm text-foreground/80">{profile.bio}</p>}
+          <MatchCountBadges
+            matchesPlayed={counts.matchesPlayed}
+            matchesCreated={counts.matchesCreated}
+          />
         </div>
         <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
           <ConnectionButton targetUserId={userId} initial={connectionState} size="md" />
@@ -85,6 +104,13 @@ export default async function PublicPlayerProfilePage({
         </div>
       )}
 
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <StatCard label="Career runs" value={String(career.runs)} />
+        <StatCard label="Strike rate" value={career.strikeRate != null ? String(career.strikeRate) : "—"} />
+        <StatCard label="Wickets" value={String(career.wickets)} />
+        <StatCard label="Economy" value={career.economy != null ? String(career.economy) : "—"} />
+      </div>
+
       {cd ? (
         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
           <StatCard label="Role" value={labelFor(PLAYER_ROLES, cd.role)} />
@@ -95,7 +121,11 @@ export default async function PublicPlayerProfilePage({
           <StatCard label="Preferred Time" value={labelFor(PREFERRED_TIMES, cd.preferred_time)} />
           <StatCard
             label="Preferred Days"
-            value={cd.preferred_days.length ? cd.preferred_days.map((d) => labelFor(WEEKDAYS, d)?.slice(0, 3)).join(", ") : "—"}
+            value={
+              cd.preferred_days.length
+                ? cd.preferred_days.map((d) => labelFor(WEEKDAYS, d)?.slice(0, 3)).join(", ")
+                : "—"
+            }
             span
           />
         </div>

@@ -62,13 +62,20 @@ export function UserMenu({
           >
             My Connections
           </SmoothLink>
-          <SmoothLink
-            href="/pro"
-            className="block px-3.5 py-2 text-sm text-lime-dim hover:bg-surface"
-            onClick={() => setOpen(false)}
-          >
-            {isPro ? "Manage Crease Pro" : "Upgrade to Crease Pro"}
-          </SmoothLink>
+          {isPro ? (
+            <div className="flex items-center gap-2 px-3.5 py-2 text-sm font-semibold text-lime-dim">
+              <ProBadge size="xs" />
+              Crease Pro
+            </div>
+          ) : (
+            <SmoothLink
+              href="/pro"
+              className="block px-3.5 py-2 text-sm text-lime-dim hover:bg-surface"
+              onClick={() => setOpen(false)}
+            >
+              Upgrade to Crease Pro
+            </SmoothLink>
+          )}
           <div className="h-px bg-border" />
           <form action={signOut}>
             <button

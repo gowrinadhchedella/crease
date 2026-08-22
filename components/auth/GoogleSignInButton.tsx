@@ -3,17 +3,39 @@
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/Button";
 import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useToast } from "@/components/ui/Toast";
 
-export function GoogleSignInButton() {
+export function GoogleSignInButton({ label = "Continue with Google" }: { label?: string }) {
   const [loading, setLoading] = useState(false);
+  const searchParams = useSearchParams();
+  const toast = useToast();
+  const next = searchParams.get("next") ?? "/dashboard";
 
   async function handleClick() {
     setLoading(true);
-    const supabase = createClient();
-    await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    });
+    try {
+      const supabase = createClient();
+      const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}`;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo,
+          queryParams: {
+            access_type: "offline",
+            prompt: "select_account",
+          },
+        },
+      });
+      if (error) {
+        toast.push(error.message || "Google sign-in failed", "error");
+        setLoading(false);
+      }
+      // On success the browser redirects away to Google.
+    } catch {
+      toast.push("Could not start Google sign-in. Try again.", "error");
+      setLoading(false);
+    }
   }
 
   return (
@@ -43,7 +65,7 @@ export function GoogleSignInButton() {
           d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.59-2.59C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"
         />
       </svg>
-      Continue with Google
+      {loading ? "Redirecting to Google…" : label}
     </Button>
   );
 }

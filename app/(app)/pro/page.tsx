@@ -30,8 +30,8 @@ export default async function ProPage() {
           Get seen first. Get picked first.
         </h1>
         <p className="mx-auto mt-3 max-w-lg text-muted">
-          Priority placement in join requests, better search visibility, and a badge that stands out — for
-          less than the price of a bat grip.
+          Unlimited matches & joins, priority in join queues, and a Pro badge — for less than the price of a bat
+          grip.
         </p>
       </div>
 
@@ -58,8 +58,8 @@ export default async function ProPage() {
       )}
 
       <p className="mx-auto mt-8 max-w-lg text-center text-xs text-muted">
-        Payments are processed securely by Razorpay. Crease Pro auto-renews monthly and priority placement
-        never overrides a match organizer&apos;s final decision.
+        Payments are processed securely by Razorpay. After payment, Pro activates immediately for 30 days.
+        Priority placement never overrides a match organizer&apos;s final decision.
       </p>
     </div>
   );

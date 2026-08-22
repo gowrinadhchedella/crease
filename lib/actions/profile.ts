@@ -115,28 +115,45 @@ export async function uploadAvatar(formData: FormData): Promise<{ error: string 
   if (file.size > 5 * 1024 * 1024) return { error: "Image must be under 5MB" };
 
   const { supabase, user } = await requireUser();
-  const ext = file.name.split(".").pop() || "jpg";
-  const path = `${user.id}/avatar.${ext}`;
 
-  const { error: uploadError } = await supabase.storage
-    .from("avatars")
-    .upload(path, file, { upsert: true, cacheControl: "3600" });
+  try {
+    const { uploadImageToCloudinary, isCloudinaryConfigured } = await import("@/lib/cloudinary");
 
-  if (uploadError) return { error: uploadError.message };
+    let avatarUrl: string;
 
-  const {
-    data: { publicUrl },
-  } = supabase.storage.from("avatars").getPublicUrl(path);
+    if (isCloudinaryConfigured()) {
+      const uploaded = await uploadImageToCloudinary(file, {
+        folder: "avatars",
+        publicId: user.id,
+        overwrite: true,
+      });
+      avatarUrl = uploaded.url;
+    } else {
+      // Fallback to Supabase storage if Cloudinary env is missing (local/dev).
+      const ext = file.name.split(".").pop() || "jpg";
+      const path = `${user.id}/avatar.${ext}`;
+      const { error: uploadError } = await supabase.storage
+        .from("avatars")
+        .upload(path, file, { upsert: true, cacheControl: "0" });
+      if (uploadError) return { error: uploadError.message };
+      const {
+        data: { publicUrl },
+      } = supabase.storage.from("avatars").getPublicUrl(path);
+      avatarUrl = `${publicUrl}?v=${Date.now()}`;
+    }
 
-  const bustedUrl = `${publicUrl}?v=${Date.now()}`;
+    const { error: updateError } = await supabase
+      .from("profiles")
+      .update({ avatar_url: avatarUrl })
+      .eq("id", user.id);
 
-  const { error: updateError } = await supabase
-    .from("profiles")
-    .update({ avatar_url: bustedUrl })
-    .eq("id", user.id);
+    if (updateError) return { error: updateError.message };
 
-  if (updateError) return { error: updateError.message };
-
-  revalidatePath("/", "layout");
-  return { error: null, url: bustedUrl };
+    revalidatePath("/", "layout");
+    revalidatePath("/profile");
+    revalidatePath("/profile/edit");
+    return { error: null, url: avatarUrl };
+  } catch (e) {
+    return { error: e instanceof Error ? e.message : "Could not upload photo" };
+  }
 }

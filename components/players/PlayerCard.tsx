@@ -1,3 +1,4 @@
+import { MapPin } from "lucide-react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { ProBadge } from "@/components/shared/ProBadge";
@@ -16,7 +17,10 @@ export type DiscoverablePlayer = {
   role: string | null;
   skill_level: string | null;
   availability_status: string | null;
+  ball_preference?: string | null;
   distance_km?: number | null;
+  matches_played?: number;
+  matches_created?: number;
 };
 
 export function PlayerCard({
@@ -26,40 +30,53 @@ export function PlayerCard({
   player: DiscoverablePlayer;
   connectionState?: ConnectionState;
 }) {
+  const hasDistance = typeof player.distance_km === "number" && Number.isFinite(player.distance_km);
+
   return (
-    <div className="flex flex-col rounded-2xl border border-border bg-surface p-5 transition-colors duration-150 hover:border-lime/40">
+    <div className="card-lift flex h-full flex-col rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-card)]">
       <div className="flex items-start gap-3">
         <Avatar src={player.avatar_url} name={player.full_name} size="lg" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-1.5">
-            <h3 className="truncate font-bold">{player.full_name}</h3>
+            <h3 className="truncate font-bold tracking-tight">{player.full_name}</h3>
             {player.is_pro && <ProBadge size="xs" />}
           </div>
           <p className="text-sm text-muted">@{player.username}</p>
+          {(player.matches_played != null || player.matches_created != null) && (
+            <p className="mt-1.5 text-xs text-muted">
+              <span className="font-semibold tabular-nums text-foreground/85">{player.matches_played ?? 0}</span>{" "}
+              joined
+              {" · "}
+              <span className="font-semibold tabular-nums text-lime-dim">{player.matches_created ?? 0}</span>{" "}
+              created
+            </p>
+          )}
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+      <div className="mt-4 flex flex-wrap items-center gap-1.5 text-xs">
         {player.role && (
-          <span className="rounded-full bg-surface-raised px-2 py-0.5 font-medium text-foreground/80">
+          <span className="rounded-full border border-border bg-surface-raised px-2.5 py-1 font-medium text-foreground/85">
             {labelFor(PLAYER_ROLES, player.role)}
           </span>
         )}
         {player.skill_level && (
-          <span className="rounded-full bg-surface-raised px-2 py-0.5 font-medium text-foreground/80">
+          <span className="rounded-full border border-border bg-surface-raised px-2.5 py-1 font-medium text-foreground/85">
             {labelFor(SKILL_LEVELS, player.skill_level)}
           </span>
         )}
-        {typeof player.distance_km === "number" && (
-          <span className="rounded-full bg-surface-raised px-2 py-0.5 font-medium text-foreground/80">
-            📍 {formatDistance(player.distance_km)}
+        {hasDistance ? (
+          <span className="inline-flex items-center gap-1 rounded-full border border-lime/20 bg-lime/10 px-2.5 py-1 font-semibold text-lime-dim">
+            <MapPin className="h-3 w-3" aria-hidden />
+            {formatDistance(player.distance_km as number)}
+            {player.city ? ` · ${player.city}` : ""}
           </span>
-        )}
-        {!player.distance_km && player.city && (
-          <span className="rounded-full bg-surface-raised px-2 py-0.5 font-medium text-foreground/80">
-            📍 {player.city}
+        ) : player.city ? (
+          <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface-raised px-2.5 py-1 font-medium text-foreground/80">
+            <MapPin className="h-3 w-3" aria-hidden />
+            {player.city}
           </span>
-        )}
+        ) : null}
       </div>
 
       {player.availability_status && (
@@ -68,7 +85,7 @@ export function PlayerCard({
         </div>
       )}
 
-      <div className="mt-4 flex gap-2">
+      <div className="mt-auto flex gap-2 pt-4">
         <Button href={`/players/${player.id}`} variant="secondary" size="sm" className="flex-1">
           View Profile
         </Button>

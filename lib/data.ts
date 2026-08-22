@@ -86,6 +86,10 @@ export async function getMyCreatedUpcomingMatches(userId: string): Promise<Match
 }
 
 export async function getFeaturedMatches(limit = 6): Promise<MatchWithTeams[]> {
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
+    return [];
+  }
+
   const supabase = await createClient();
   const { data } = await supabase
     .from("matches")

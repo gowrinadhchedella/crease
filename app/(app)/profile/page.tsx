@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
 import { getCurrentProfile } from "@/lib/data";
+import { getPlayerMatchCounts, getPlayerCareerSnippet } from "@/lib/data-social";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { ProBadge } from "@/components/shared/ProBadge";
 import { AvailabilityToggle } from "@/components/profile/AvailabilityToggle";
+import { MatchCountBadges } from "@/components/profile/MatchCountBadges";
 import {
   BALL_PREFERENCES,
   BATTING_STYLES,
@@ -22,6 +24,10 @@ export default async function ProfilePage() {
   if (!profile) redirect("/login");
 
   const cd = profile.cricket_details;
+  const [counts, career] = await Promise.all([
+    getPlayerMatchCounts(profile.id),
+    getPlayerCareerSnippet(profile.id),
+  ]);
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6">
@@ -35,6 +41,10 @@ export default async function ProfilePage() {
           <p className="text-sm text-muted">@{profile.username}</p>
           {profile.city && <p className="mt-1 text-sm text-muted">📍 {profile.city}</p>}
           {profile.bio && <p className="mt-2 text-sm text-foreground/80">{profile.bio}</p>}
+          <MatchCountBadges
+            matchesPlayed={counts.matchesPlayed}
+            matchesCreated={counts.matchesCreated}
+          />
         </div>
         <Button href="/profile/edit" variant="secondary" size="sm">
           Edit Profile
@@ -43,6 +53,13 @@ export default async function ProfilePage() {
 
       <div className="mt-4">
         {cd && <AvailabilityToggle initialStatus={cd.availability_status} />}
+      </div>
+
+      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <StatCard label="Career runs" value={String(career.runs)} />
+        <StatCard label="Strike rate" value={career.strikeRate != null ? String(career.strikeRate) : "—"} />
+        <StatCard label="Wickets" value={String(career.wickets)} />
+        <StatCard label="Economy" value={career.economy != null ? String(career.economy) : "—"} />
       </div>
 
       {cd ? (

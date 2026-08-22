@@ -25,7 +25,7 @@ export const SmoothLink = forwardRef<HTMLAnchorElement, SmoothLinkProps>(
   ) {
     const router = useRouter();
     const pathname = usePathname();
-    const { playTransition, isTransitioning } = useTransition();
+    const { playTransition } = useTransition();
 
     const handleClick = useCallback(
       (e: React.MouseEvent<HTMLAnchorElement>) => {
@@ -49,23 +49,19 @@ export const SmoothLink = forwardRef<HTMLAnchorElement, SmoothLinkProps>(
           return;
         }
 
-        if (isTransitioning) {
-          e.preventDefault();
-          return;
-        }
-
         e.preventDefault();
-        const dest = targetPath ?? "/";
-
-        // Jump to top immediately so the next page never “scrolls up slowly”.
+        const pushHref = typeof href === "string" ? href : targetPath ?? "/";
         if (scrollToTop) window.scrollTo({ top: 0, behavior: "auto" });
-
-        playTransition(() => {
-          router.push(href);
-        }, dest);
+        // Navigate immediately — no waiting on animations.
+        playTransition(() => router.push(pushHref), pushHref);
       },
-      [href, onClick, isTransitioning, pathname, playTransition, router, scrollToTop]
+      [href, onClick, pathname, playTransition, router, scrollToTop]
     );
+
+    const handleMouseEnter = useCallback(() => {
+      const hrefStr = typeof href === "string" ? href : href.pathname;
+      if (hrefStr && !isExternalHref(hrefStr)) router.prefetch(hrefStr);
+    }, [href, router]);
 
     return (
       <Link
@@ -74,6 +70,7 @@ export const SmoothLink = forwardRef<HTMLAnchorElement, SmoothLinkProps>(
         prefetch={prefetch}
         className={cn(className)}
         onClick={handleClick}
+        onMouseEnter={handleMouseEnter}
         {...rest}
       >
         {children}

@@ -1,23 +1,5 @@
 import { cn } from "@/lib/utils";
-
-const FREE_FEATURES = [
-  "Create a cricket profile",
-  "Find players",
-  "Find matches",
-  "Create matches",
-  "Send standard join requests",
-  "Connect with players",
-];
-
-const PRO_FEATURES = [
-  "Priority placement in match join requests",
-  "Priority visibility in player search",
-  "Pro badge on your profile",
-  "Unlimited join requests",
-  "Advanced filters",
-  "Early notifications for nearby matches",
-  "Better match discovery visibility",
-];
+import { CREASE_PRO_PRICE_INR, FREE_PLAN_FEATURES, PRO_PLAN_FEATURES } from "@/lib/constants";
 
 export function SubscriptionCard({
   variant,
@@ -27,7 +9,7 @@ export function SubscriptionCard({
   action?: React.ReactNode;
 }) {
   const isPro = variant === "pro";
-  const features = isPro ? PRO_FEATURES : FREE_FEATURES;
+  const features = isPro ? PRO_PLAN_FEATURES : FREE_PLAN_FEATURES;
 
   return (
     <div
@@ -44,7 +26,7 @@ export function SubscriptionCard({
 
       <h3 className="text-lg font-bold">{isPro ? "Crease Pro" : "Free"}</h3>
       <p className="mt-1 text-3xl font-black">
-        {isPro ? "₹100" : "₹0"}
+        {isPro ? `₹${CREASE_PRO_PRICE_INR}` : "₹0"}
         <span className="text-sm font-medium text-muted">{isPro ? "/month" : ""}</span>
       </p>
 
