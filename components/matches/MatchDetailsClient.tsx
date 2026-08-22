@@ -62,7 +62,7 @@ export function MatchDetailsClient({
 
   const joinDescription =
     entryFee > 0
-      ? `Send a join request to the organizer? Entry fee is ₹${entryFee}. After sending, you’ll pay the organizer via UPI before they can accept.`
+      ? `Pay ₹${entryFee} via the organizer’s UPI after confirming. Enter your UPI transaction ID to send the request — Accept unlocks only after payment.`
       : "Send a join request to the organizer? They’ll review and accept to lock your slot.";
 
   function handleJoinConfirm() {
@@ -73,7 +73,7 @@ export function MatchDetailsClient({
         await requestToJoin(matchId, teamId);
         toast.push(
           entryFee > 0
-            ? "Join request sent — pay the entry fee next"
+            ? "Confirm sent — pay via UPI and enter transaction ID next"
             : "Join request sent to the organizer",
           "success"
         );
@@ -211,7 +211,7 @@ export function MatchDetailsClient({
           <h3 className="font-bold">Join Requests ({pendingRequests.length})</h3>
           <p className="mt-1 text-xs text-muted">
             Crease Pro players are shown first, but you always have final say.
-            {entryFee > 0 ? " Accept unlocks after a player marks the fee as paid." : ""}
+            {entryFee > 0 ? " Accept unlocks only after a player pays and submits a UPI transaction ID." : ""}
           </p>
           <div className="mt-3 space-y-2">
             {pendingRequests.map((req) => (

@@ -134,6 +134,7 @@ export type Database = {
           created_at: string
           decided_at: string | null
           fee_status: string
+          fee_txn_id: string | null
           id: string
           is_pro: boolean
           match_id: string
@@ -146,6 +147,7 @@ export type Database = {
           created_at?: string
           decided_at?: string | null
           fee_status?: string
+          fee_txn_id?: string | null
           id?: string
           is_pro?: boolean
           match_id: string
@@ -158,6 +160,7 @@ export type Database = {
           created_at?: string
           decided_at?: string | null
           fee_status?: string
+          fee_txn_id?: string | null
           id?: string
           is_pro?: boolean
           match_id?: string
@@ -937,7 +940,10 @@ export type Database = {
     Functions: {
       accept_invitation: { Args: { p_invitation_id: string }; Returns: string }
       accept_join_request: { Args: { p_request_id: string }; Returns: string }
-      mark_join_fee_paid: { Args: { p_request_id: string }; Returns: undefined }
+      mark_join_fee_paid: {
+        Args: { p_request_id: string; p_txn_id: string }
+        Returns: undefined
+      }
       cancel_join_request: {
         Args: { p_request_id: string }
         Returns: undefined

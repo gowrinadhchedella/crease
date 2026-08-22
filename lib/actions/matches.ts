@@ -166,22 +166,28 @@ export async function requestToJoin(matchId: string, teamId: string, message?: s
   const { data: requester } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
 
   const { createNotification } = await import("@/lib/notify");
-  await createNotification({
-    userId: matchMeta.creator_id,
-    type: "join_request_received",
-    title: "New join request",
-    body: `${requester?.full_name ?? "A player"} requested to join ${matchMeta.title}.`,
-    matchId,
-    relatedUserId: user.id,
-    linkUrl: `/matches/${matchId}`,
-  });
+
+  // Free matches: notify creator immediately.
+  // Paid matches: creator is notified only after joiner submits UPI txn + marks paid.
+  if (feeStatus === "not_required") {
+    await createNotification({
+      userId: matchMeta.creator_id,
+      type: "join_request_received",
+      title: "New join request",
+      body: `${requester?.full_name ?? "A player"} requested to join ${matchMeta.title}.`,
+      matchId,
+      relatedUserId: user.id,
+      linkUrl: `/matches/${matchId}`,
+    });
+  }
+
   await createNotification({
     userId: user.id,
     type: "join_request_sent",
-    title: "Join request sent",
+    title: feeStatus === "unpaid" ? "Pay entry fee to continue" : "Join request sent",
     body:
       feeStatus === "unpaid"
-        ? `Your request for ${matchMeta.title} was sent. Pay the entry fee to the organizer next.`
+        ? `Pay ₹${matchMeta.entry_fee} via the organizer’s UPI QR, enter the transaction ID, then submit. Your request reaches the organizer only after payment.`
         : `Your request for ${matchMeta.title} was sent. Waiting for the organizer to accept.`,
     matchId,
     relatedUserId: matchMeta.creator_id,

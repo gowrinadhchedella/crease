@@ -23,6 +23,7 @@ export type JoinRequestItem = {
   distanceKm?: number | null;
   feeStatus: string;
   entryFee: number;
+  feeTxnId?: string | null;
 };
 
 function feeBadge(feeStatus: string, entryFee: number) {
@@ -32,14 +33,17 @@ function feeBadge(feeStatus: string, entryFee: number) {
   if (feeStatus === "claimed_paid" || feeStatus === "confirmed") {
     return { label: "Paid claimed", className: "border-lime/40 bg-lime/10 text-lime-dim" };
   }
-  return { label: "Unpaid", className: "border-amber-500/40 bg-amber-500/10 text-amber-200" };
+  return { label: "Awaiting payment", className: "border-amber-500/40 bg-amber-500/10 text-amber-200" };
 }
 
 export function JoinRequestCard({ matchId, item }: { matchId: string; item: JoinRequestItem }) {
   const [isPending, startTransition] = useTransition();
   const toast = useToast();
   const badge = feeBadge(item.feeStatus, item.entryFee);
-  const acceptBlocked = item.entryFee > 0 && item.feeStatus === "unpaid";
+  const paymentReady =
+    item.entryFee <= 0 ||
+    ((item.feeStatus === "claimed_paid" || item.feeStatus === "confirmed") && !!item.feeTxnId);
+  const acceptBlocked = !paymentReady;
 
   function accept() {
     startTransition(async () => {
@@ -84,8 +88,15 @@ export function JoinRequestCard({ matchId, item }: { matchId: string; item: Join
             {item.skillLevel && ` · ${labelFor(SKILL_LEVELS, item.skillLevel)}`}
             {typeof item.distanceKm === "number" && ` · ${formatDistance(item.distanceKm)}`}
           </p>
-          {acceptBlocked && (
-            <p className="mt-1 text-xs text-amber-200/90">Accept unlocks after they mark the fee as paid.</p>
+          {item.feeTxnId && (
+            <p className="mt-1 truncate text-xs text-lime-dim">
+              Txn: <span className="font-mono">{item.feeTxnId}</span>
+            </p>
+          )}
+          {acceptBlocked && item.entryFee > 0 && (
+            <p className="mt-1 text-xs text-amber-200/90">
+              Accept unlocks after they pay and submit a UPI transaction ID.
+            </p>
           )}
         </div>
       </SmoothLink>

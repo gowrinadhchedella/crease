@@ -12,12 +12,16 @@ async function requireClient() {
   return { supabase, user };
 }
 
+function normalizeTxnId(raw: string) {
+  return raw.trim().replace(/\s+/g, "");
+}
+
 export async function acceptJoinRequest(matchId: string, requestId: string) {
   const { supabase } = await requireClient();
 
   const { data: req } = await supabase
     .from("join_requests")
-    .select("id, fee_status, matches!inner(entry_fee)")
+    .select("id, fee_status, fee_txn_id, matches!inner(entry_fee)")
     .eq("id", requestId)
     .eq("match_id", matchId)
     .maybeSingle();
@@ -25,8 +29,13 @@ export async function acceptJoinRequest(matchId: string, requestId: string) {
   if (!req) throw new Error("Join request not found");
 
   const entryFee = (req.matches as unknown as { entry_fee: number }).entry_fee ?? 0;
-  if (entryFee > 0 && req.fee_status === "unpaid") {
-    throw new Error("Wait until the player marks the entry fee as paid");
+  if (entryFee > 0) {
+    if (req.fee_status !== "claimed_paid" && req.fee_status !== "confirmed") {
+      throw new Error("Accept unlocks only after the player pays and submits a transaction ID");
+    }
+    if (!req.fee_txn_id) {
+      throw new Error("Missing payment transaction ID — ask the player to resubmit payment proof");
+    }
   }
 
   const { data, error } = await supabase.rpc("accept_join_request", { p_request_id: requestId });
@@ -50,8 +59,16 @@ export async function cancelJoinRequest(matchId: string, requestId: string) {
   revalidatePath(`/matches/${matchId}`);
 }
 
-export async function markJoinFeePaid(matchId: string, requestId: string) {
+export async function markJoinFeePaid(matchId: string, requestId: string, txnId: string) {
   const { supabase, user } = await requireClient();
+
+  const cleaned = normalizeTxnId(txnId);
+  if (cleaned.length < 6) {
+    throw new Error("Enter a valid UPI transaction ID (at least 6 characters)");
+  }
+  if (cleaned.length > 64) {
+    throw new Error("Transaction ID is too long");
+  }
 
   const { data: req } = await supabase
     .from("join_requests")
@@ -65,18 +82,32 @@ export async function markJoinFeePaid(matchId: string, requestId: string) {
   if (req.status !== "pending") throw new Error("Request is no longer pending");
   if (req.fee_status !== "unpaid") throw new Error("Fee is not awaiting payment");
 
-  const { error } = await supabase.rpc("mark_join_fee_paid", { p_request_id: requestId });
+  const { error } = await supabase.rpc("mark_join_fee_paid", {
+    p_request_id: requestId,
+    p_txn_id: cleaned,
+  });
   if (error) throw new Error(error.message);
 
   const match = req.matches as unknown as { creator_id: string; title: string; entry_fee: number };
   const { data: requester } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
+  const name = requester?.full_name ?? "A player";
 
   const { createNotification } = await import("@/lib/notify");
+  // For paid matches, creator is notified here (after payment proof), not at request time.
+  await createNotification({
+    userId: match.creator_id,
+    type: "join_request_received",
+    title: "Paid join request",
+    body: `${name} paid ₹${match.entry_fee} for ${match.title} (Txn: ${cleaned}) and is waiting for acceptance.`,
+    matchId,
+    relatedUserId: user.id,
+    linkUrl: `/matches/${matchId}`,
+  });
   await createNotification({
     userId: match.creator_id,
     type: "match_fee_claimed",
     title: "Entry fee marked as paid",
-    body: `${requester?.full_name ?? "A player"} says they paid ₹${match.entry_fee} for ${match.title}. Review and accept if the payment looks correct.`,
+    body: `${name} submitted UPI txn ${cleaned} for ₹${match.entry_fee}. Verify and accept if correct.`,
     matchId,
     relatedUserId: user.id,
     linkUrl: `/matches/${matchId}`,

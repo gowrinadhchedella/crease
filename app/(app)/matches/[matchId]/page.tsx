@@ -85,7 +85,7 @@ export default async function MatchDetailsPage({
     const { data } = await supabase
       .from("join_requests")
       .select(
-        "id, team_id, is_pro, fee_status, profiles!join_requests_requester_id_fkey(id, full_name, avatar_url, cricket_details(role, skill_level))"
+        "id, team_id, is_pro, fee_status, fee_txn_id, profiles!join_requests_requester_id_fkey(id, full_name, avatar_url, cricket_details(role, skill_level))"
       )
       .eq("match_id", matchId)
       .eq("status", "pending")
@@ -110,6 +110,7 @@ export default async function MatchDetailsPage({
         role: profile.cricket_details?.role ?? null,
         skillLevel: profile.cricket_details?.skill_level ?? null,
         feeStatus: r.fee_status,
+        feeTxnId: r.fee_txn_id,
         entryFee,
       };
     });
