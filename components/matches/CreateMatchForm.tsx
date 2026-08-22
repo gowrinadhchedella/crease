@@ -15,6 +15,7 @@ const initialState: MatchActionState = { error: null };
 export function CreateMatchForm() {
   const [state, formAction, pending] = useActionState(createMatch, initialState);
   const [teamSize, setTeamSize] = useState<number | "custom">(11);
+  const [entryFee, setEntryFee] = useState(0);
 
   return (
     <form action={formAction} className="space-y-6">
@@ -100,9 +101,31 @@ export function CreateMatchForm() {
             </div>
             <div>
               <Label htmlFor="entryFee">Entry fee (₹)</Label>
-              <Input id="entryFee" name="entryFee" type="number" min={0} defaultValue={0} />
+              <Input
+                id="entryFee"
+                name="entryFee"
+                type="number"
+                min={0}
+                defaultValue={0}
+                onChange={(e) => setEntryFee(Number(e.target.value) || 0)}
+              />
             </div>
           </div>
+          {entryFee > 0 && (
+            <div>
+              <Label htmlFor="upiId">Your UPI ID</Label>
+              <Input
+                id="upiId"
+                name="upiId"
+                required
+                placeholder="e.g. yourname@upi"
+                autoComplete="off"
+              />
+              <p className="mt-1.5 text-xs text-muted">
+                Joiners will pay this fee to you via UPI QR before you can accept their request.
+              </p>
+            </div>
+          )}
           <div>
             <Label>Ball type</Label>
             <RadioCards name="ballType" options={BALL_TYPES} defaultValue="tennis" />

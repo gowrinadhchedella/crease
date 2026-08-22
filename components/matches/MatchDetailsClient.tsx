@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { TeamSlotGrid, type TeamParticipant } from "@/components/matches/TeamSlotGrid";
 import { JoinRequestCard, type JoinRequestItem } from "@/components/matches/JoinRequestCard";
+import { MatchFeePayment } from "@/components/matches/MatchFeePayment";
 import { WaitlistPanel, type WaitlistItem } from "@/components/matches/WaitlistPanel";
 import { ConfirmationModal } from "@/components/shared/ConfirmationModal";
 import { Button } from "@/components/ui/Button";
@@ -27,6 +28,8 @@ export function MatchDetailsClient({
   matchId,
   matchStatus,
   isOrganizer,
+  entryFee,
+  upiId,
   teamA,
   teamB,
   pendingRequests,
@@ -37,12 +40,14 @@ export function MatchDetailsClient({
   matchId: string;
   matchStatus: string;
   isOrganizer: boolean;
+  entryFee: number;
+  upiId: string | null;
   teamA: { id: string; label: string; slotsTotal: number; slotsFilled: number; participants: TeamParticipant[] };
   teamB: { id: string; label: string; slotsTotal: number; slotsFilled: number; participants: TeamParticipant[] };
   pendingRequests: JoinRequestItem[];
   waitlist: WaitlistItem[];
   viewerParticipant: { participantId: string; teamLabel: string } | null;
-  viewerPendingRequest: { id: string; teamLabel: string } | null;
+  viewerPendingRequest: { id: string; teamLabel: string; feeStatus: string } | null;
 }) {
   const router = useRouter();
   const toast = useToast();
@@ -50,15 +55,29 @@ export function MatchDetailsClient({
   const [removeTarget, setRemoveTarget] = useState<{ id: string; name: string } | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
+  const [joinTargetTeamId, setJoinTargetTeamId] = useState<string | null>(null);
 
   const isUpcoming = matchStatus === "upcoming";
   const canJoin = isUpcoming && !isOrganizer && !viewerParticipant && !viewerPendingRequest;
 
-  function handleJoin(teamId: string) {
+  const joinDescription =
+    entryFee > 0
+      ? `Send a join request to the organizer? Entry fee is ₹${entryFee}. After sending, you’ll pay the organizer via UPI before they can accept.`
+      : "Send a join request to the organizer? They’ll review and accept to lock your slot.";
+
+  function handleJoinConfirm() {
+    if (!joinTargetTeamId) return;
+    const teamId = joinTargetTeamId;
     startTransition(async () => {
       try {
         await requestToJoin(matchId, teamId);
-        toast.push("Join request sent to the organizer", "success");
+        toast.push(
+          entryFee > 0
+            ? "Join request sent — pay the entry fee next"
+            : "Join request sent to the organizer",
+          "success"
+        );
+        setJoinTargetTeamId(null);
         router.refresh();
       } catch (e) {
         toast.push(e instanceof Error ? e.message : "Something went wrong", "error");
@@ -126,14 +145,20 @@ export function MatchDetailsClient({
         <div className="flex flex-col gap-3 rounded-2xl border border-lime/30 bg-lime/5 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="font-semibold text-lime-dim">Want to play?</p>
-            <p className="text-sm text-muted">Choose a team to send a join request to the organizer.</p>
+            <p className="text-sm text-muted">
+              Choose a team to send a join request to the organizer
+              {entryFee > 0 ? ` · entry fee ₹${entryFee}` : ""}.
+            </p>
           </div>
           <div className="flex gap-2">
-            <Button onClick={() => handleJoin(teamA.id)} disabled={isPending || teamA.slotsFilled >= teamA.slotsTotal}>
+            <Button
+              onClick={() => setJoinTargetTeamId(teamA.id)}
+              disabled={isPending || teamA.slotsFilled >= teamA.slotsTotal}
+            >
               Join Team A
             </Button>
             <Button
-              onClick={() => handleJoin(teamB.id)}
+              onClick={() => setJoinTargetTeamId(teamB.id)}
               variant="secondary"
               disabled={isPending || teamB.slotsFilled >= teamB.slotsTotal}
             >
@@ -144,21 +169,36 @@ export function MatchDetailsClient({
       )}
 
       {viewerPendingRequest && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm">
-            Your request to join <strong>{viewerPendingRequest.teamLabel === "team_a" ? "Team A" : "Team B"}</strong> is
-            pending the organizer&apos;s review.
-          </p>
-          <Button variant="secondary" size="sm" onClick={handleCancelRequest} disabled={isPending}>
-            Cancel Request
-          </Button>
+        <div className="space-y-4">
+          <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm">
+              Your request to join{" "}
+              <strong>{viewerPendingRequest.teamLabel === "team_a" ? "Team A" : "Team B"}</strong> is
+              pending the organizer&apos;s review
+              {viewerPendingRequest.feeStatus === "claimed_paid" ? " · fee marked as paid" : ""}.
+            </p>
+            <Button variant="secondary" size="sm" onClick={handleCancelRequest} disabled={isPending}>
+              Cancel Request
+            </Button>
+          </div>
+
+          {upiId && (
+            <MatchFeePayment
+              matchId={matchId}
+              requestId={viewerPendingRequest.id}
+              upiId={upiId}
+              entryFee={entryFee}
+              feeStatus={viewerPendingRequest.feeStatus}
+            />
+          )}
         </div>
       )}
 
       {viewerParticipant && !isOrganizer && isUpcoming && (
         <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm">
-            You&apos;re on <strong>{viewerParticipant.teamLabel === "team_a" ? "Team A" : "Team B"}</strong> for this match.
+            You&apos;re on <strong>{viewerParticipant.teamLabel === "team_a" ? "Team A" : "Team B"}</strong> for this
+            match.
           </p>
           <Button variant="danger" size="sm" onClick={() => setLeaveOpen(true)}>
             Leave Match
@@ -169,7 +209,10 @@ export function MatchDetailsClient({
       {isOrganizer && pendingRequests.length > 0 && (
         <div className="rounded-2xl border border-border bg-surface p-5">
           <h3 className="font-bold">Join Requests ({pendingRequests.length})</h3>
-          <p className="mt-1 text-xs text-muted">Crease Pro players are shown first, but you always have final say.</p>
+          <p className="mt-1 text-xs text-muted">
+            Crease Pro players are shown first, but you always have final say.
+            {entryFee > 0 ? " Accept unlocks after a player marks the fee as paid." : ""}
+          </p>
           <div className="mt-3 space-y-2">
             {pendingRequests.map((req) => (
               <JoinRequestCard key={req.id} matchId={matchId} item={req} />
@@ -184,18 +227,14 @@ export function MatchDetailsClient({
           slotsTotal={teamA.slotsTotal}
           slotsFilled={teamA.slotsFilled}
           participants={teamA.participants}
-          onRemoveParticipant={
-            isOrganizer ? (id, name) => setRemoveTarget({ id, name }) : undefined
-          }
+          onRemoveParticipant={isOrganizer ? (id, name) => setRemoveTarget({ id, name }) : undefined}
         />
         <TeamSlotGrid
           label="Team B"
           slotsTotal={teamB.slotsTotal}
           slotsFilled={teamB.slotsFilled}
           participants={teamB.participants}
-          onRemoveParticipant={
-            isOrganizer ? (id, name) => setRemoveTarget({ id, name }) : undefined
-          }
+          onRemoveParticipant={isOrganizer ? (id, name) => setRemoveTarget({ id, name }) : undefined}
         />
       </div>
 
@@ -210,6 +249,16 @@ export function MatchDetailsClient({
           </Button>
         </div>
       )}
+
+      <ConfirmationModal
+        open={!!joinTargetTeamId}
+        title="Send join request?"
+        description={joinDescription}
+        confirmLabel="Send Request"
+        loading={isPending}
+        onConfirm={handleJoinConfirm}
+        onCancel={() => setJoinTargetTeamId(null)}
+      />
 
       <ConfirmationModal
         open={!!removeTarget}

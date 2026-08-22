@@ -48,7 +48,7 @@ export default async function MatchDetailsPage({
       .eq("match_id", matchId),
     supabase
       .from("join_requests")
-      .select("id, team_id, status")
+      .select("id, team_id, status, fee_status")
       .eq("match_id", matchId)
       .eq("requester_id", currentUser.id)
       .eq("status", "pending")
@@ -79,11 +79,13 @@ export default async function MatchDetailsPage({
   let pendingRequests: Awaited<ReturnType<typeof loadPendingRequests>> = [];
   let waitlist: Awaited<ReturnType<typeof loadWaitlist>> = [];
 
+  const entryFee = match.entry_fee;
+
   async function loadPendingRequests() {
     const { data } = await supabase
       .from("join_requests")
       .select(
-        "id, team_id, is_pro, profiles!join_requests_requester_id_fkey(id, full_name, avatar_url, cricket_details(role, skill_level))"
+        "id, team_id, is_pro, fee_status, profiles!join_requests_requester_id_fkey(id, full_name, avatar_url, cricket_details(role, skill_level))"
       )
       .eq("match_id", matchId)
       .eq("status", "pending")
@@ -107,6 +109,8 @@ export default async function MatchDetailsPage({
         isPro: r.is_pro,
         role: profile.cricket_details?.role ?? null,
         skillLevel: profile.cricket_details?.skill_level ?? null,
+        feeStatus: r.fee_status,
+        entryFee,
       };
     });
   }
@@ -199,6 +203,8 @@ export default async function MatchDetailsPage({
           matchId={matchId}
           matchStatus={match.status}
           isOrganizer={isOrganizer}
+          entryFee={match.entry_fee}
+          upiId={match.upi_id}
           teamA={{
             id: teamARow.id,
             label: "team_a",
@@ -224,7 +230,13 @@ export default async function MatchDetailsPage({
               : null
           }
           viewerPendingRequest={
-            myRequest ? { id: myRequest.id, teamLabel: myRequest.team_id === teamARow.id ? "team_a" : "team_b" } : null
+            myRequest
+              ? {
+                  id: myRequest.id,
+                  teamLabel: myRequest.team_id === teamARow.id ? "team_a" : "team_b",
+                  feeStatus: myRequest.fee_status,
+                }
+              : null
           }
         />
       </div>

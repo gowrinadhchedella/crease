@@ -10,6 +10,8 @@ const ICONS: Record<string, string> = {
   join_request_received: "🙋",
   join_request_accepted: "✅",
   join_request_rejected: "❌",
+  join_request_sent: "📨",
+  match_fee_claimed: "₹",
   invitation_received: "✉️",
   invitation_accepted: "✅",
   invitation_declined: "❌",

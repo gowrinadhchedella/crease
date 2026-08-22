@@ -42,6 +42,7 @@ export async function createMatch(
     overs: formData.get("overs") || undefined,
     ballType: formData.get("ballType"),
     entryFee: formData.get("entryFee") || 0,
+    upiId: formData.get("upiId") || undefined,
     playersPerTeam: formData.get("playersPerTeam"),
     skillRequirement: formData.get("skillRequirement"),
     existingTeamACount: formData.get("existingTeamACount") || 0,
@@ -82,6 +83,7 @@ export async function createMatch(
       overs: d.overs ?? null,
       ball_type: d.ballType,
       entry_fee: d.entryFee,
+      upi_id: d.entryFee > 0 ? d.upiId || null : null,
       players_per_team: d.playersPerTeam,
       skill_requirement: d.skillRequirement || null,
     })
@@ -135,11 +137,23 @@ export async function requestToJoin(matchId: string, teamId: string, message?: s
 
   // is_pro is intentionally omitted here — a DB trigger (0022) sets the real
   // value from profiles.is_pro server-side, so client input can't spoof it.
+  const { data: matchMeta } = await supabase
+    .from("matches")
+    .select("creator_id, title, entry_fee")
+    .eq("id", matchId)
+    .maybeSingle();
+
+  if (!matchMeta) throw new Error("Match not found");
+  if (matchMeta.creator_id === user.id) throw new Error("You cannot join your own match");
+
+  const feeStatus = (matchMeta.entry_fee ?? 0) > 0 ? "unpaid" : "not_required";
+
   const { error } = await supabase.from("join_requests").insert({
     match_id: matchId,
     team_id: teamId,
     requester_id: user.id,
     message: message || null,
+    fee_status: feeStatus,
   });
   if (error) {
     throw new Error(
@@ -149,20 +163,30 @@ export async function requestToJoin(matchId: string, teamId: string, message?: s
     );
   }
 
-  const { data: match } = await supabase.from("matches").select("creator_id, title").eq("id", matchId).maybeSingle();
   const { data: requester } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
 
-  if (match) {
-    const { createNotification } = await import("@/lib/notify");
-    await createNotification({
-      userId: match.creator_id,
-      type: "join_request_received",
-      title: "New join request",
-      body: `${requester?.full_name ?? "A player"} requested to join ${match.title}.`,
-      matchId,
-      relatedUserId: user.id,
-    });
-  }
+  const { createNotification } = await import("@/lib/notify");
+  await createNotification({
+    userId: matchMeta.creator_id,
+    type: "join_request_received",
+    title: "New join request",
+    body: `${requester?.full_name ?? "A player"} requested to join ${matchMeta.title}.`,
+    matchId,
+    relatedUserId: user.id,
+    linkUrl: `/matches/${matchId}`,
+  });
+  await createNotification({
+    userId: user.id,
+    type: "join_request_sent",
+    title: "Join request sent",
+    body:
+      feeStatus === "unpaid"
+        ? `Your request for ${matchMeta.title} was sent. Pay the entry fee to the organizer next.`
+        : `Your request for ${matchMeta.title} was sent. Waiting for the organizer to accept.`,
+    matchId,
+    relatedUserId: matchMeta.creator_id,
+    linkUrl: `/matches/${matchId}`,
+  });
 
   revalidatePath(`/matches/${matchId}`);
   revalidatePath("/matches");

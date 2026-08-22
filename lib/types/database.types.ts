@@ -133,6 +133,7 @@ export type Database = {
         Row: {
           created_at: string
           decided_at: string | null
+          fee_status: string
           id: string
           is_pro: boolean
           match_id: string
@@ -144,6 +145,7 @@ export type Database = {
         Insert: {
           created_at?: string
           decided_at?: string | null
+          fee_status?: string
           id?: string
           is_pro?: boolean
           match_id: string
@@ -155,6 +157,7 @@ export type Database = {
         Update: {
           created_at?: string
           decided_at?: string | null
+          fee_status?: string
           id?: string
           is_pro?: boolean
           match_id?: string
@@ -359,6 +362,7 @@ export type Database = {
           status: Database["public"]["Enums"]["match_status"]
           title: string
           updated_at: string
+          upi_id: string | null
         }
         Insert: {
           address?: string | null
@@ -385,6 +389,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["match_status"]
           title: string
           updated_at?: string
+          upi_id?: string | null
         }
         Update: {
           address?: string | null
@@ -411,6 +416,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["match_status"]
           title?: string
           updated_at?: string
+          upi_id?: string | null
         }
         Relationships: [
           {
@@ -931,6 +937,7 @@ export type Database = {
     Functions: {
       accept_invitation: { Args: { p_invitation_id: string }; Returns: string }
       accept_join_request: { Args: { p_request_id: string }; Returns: string }
+      mark_join_fee_paid: { Args: { p_request_id: string }; Returns: undefined }
       cancel_join_request: {
         Args: { p_request_id: string }
         Returns: undefined
@@ -1072,6 +1079,8 @@ export type Database = {
         | "join_request_received"
         | "join_request_accepted"
         | "join_request_rejected"
+        | "join_request_sent"
+        | "match_fee_claimed"
         | "invitation_received"
         | "invitation_accepted"
         | "invitation_declined"
@@ -1246,6 +1255,8 @@ export const Constants = {
         "join_request_received",
         "join_request_accepted",
         "join_request_rejected",
+        "join_request_sent",
+        "match_fee_claimed",
         "invitation_received",
         "invitation_accepted",
         "invitation_declined",

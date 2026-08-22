@@ -94,6 +94,8 @@ export const NOTIFICATION_LABELS: Record<string, string> = {
   join_request_received: "New join request",
   join_request_accepted: "Join request accepted",
   join_request_rejected: "Join request declined",
+  join_request_sent: "Join request sent",
+  match_fee_claimed: "Entry fee marked paid",
   invitation_received: "Match invitation",
   invitation_accepted: "Invitation accepted",
   invitation_declined: "Invitation declined",
