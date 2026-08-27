@@ -351,7 +351,49 @@ body {
   border-radius: 0.2rem;
 }
 
-/* --- Scorer Sam mascot (inline SVG) --- */
+/* --- Scorer Sam mascot (real photo, sticker-style) --- */
+.sam-photo {
+  position: relative;
+  display: block;
+  border-radius: 50%;
+  overflow: visible;
+  animation: sam-photo-idle 3.8s ease-in-out infinite;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4));
+}
+
+.sam-photo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  border-radius: 50%;
+  border: 2px solid rgba(232, 197, 107, 0.55);
+  background: #12181f;
+  animation: sam-photo-breathe 3.8s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.sam-photo-wave .sam-photo-img {
+  animation: sam-photo-wave 1.1s ease-in-out infinite;
+}
+
+@keyframes sam-photo-idle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+
+@keyframes sam-photo-breathe {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  50% { transform: scale(1.035) rotate(-1deg); }
+}
+
+@keyframes sam-photo-wave {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  25% { transform: scale(1.05) rotate(-4deg); }
+  75% { transform: scale(1.05) rotate(4deg); }
+}
+
+/* --- Scorer Sam mascot (inline SVG fallback, used only if the photo 404s) --- */
 .sam-mascot-bg { fill: #1a2436; }
 .sam-mascot { overflow: visible; }
 .sam-mascot-shirt { fill: #f6f0e6; }
