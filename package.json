@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@google/genai": "^2.19.0",
     "@googlemaps/js-api-loader": "^2.1.1",
     "@hookform/resolvers": "^5.9.1",
     "@supabase/ssr": "^0.12.4",
@@ -36,6 +37,6 @@
     "eslint-config-next": "16.3.1",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vercel": "^59.3.0"
+    "vercel": "^59.7.0"
   }
 }

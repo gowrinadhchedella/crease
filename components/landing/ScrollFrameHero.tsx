@@ -53,7 +53,7 @@ export function ScrollFrameHero() {
   }, [cinematic]);
 
   return (
-    <section ref={wrapperRef} className="relative h-[130vh] md:h-[165vh]">
+    <section ref={wrapperRef} className="relative h-[108vh] md:h-[110vh]">
       <div className="sticky top-0 h-dvh w-full overflow-hidden">
         <div
           ref={overlayRef}

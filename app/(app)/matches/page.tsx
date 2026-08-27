@@ -73,6 +73,17 @@ export default async function FindMatchesPage({
     matches = (data as MatchWithTeams[]) ?? [];
   }
 
+  const lifecycle = await Promise.all(
+    matches.map(async (match) => {
+      const { data } = await supabase.rpc("sync_match_status" as never, { p_match_id: match.id } as never);
+      return [match.id, data ?? match.status] as const;
+    })
+  );
+  const statusByMatchId = new Map(lifecycle);
+  matches = matches
+    .map((match) => ({ ...match, status: statusByMatchId.get(match.id) ?? match.status }))
+    .filter((match) => match.status === "upcoming");
+
   if (params.format) matches = matches.filter((m) => m.format === params.format);
   if (params.ball) matches = matches.filter((m) => m.ball_type === params.ball);
 

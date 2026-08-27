@@ -35,6 +35,7 @@ export default async function MatchDetailsPage({
 
   const supabase = await createClient();
 
+  await supabase.rpc("sync_match_status" as never, { p_match_id: matchId } as never);
   const { data: match } = await supabase.from("matches").select("*").eq("id", matchId).maybeSingle();
   if (!match) notFound();
 
@@ -55,8 +56,11 @@ export default async function MatchDetailsPage({
       .maybeSingle(),
   ]);
 
-  const teamARow = teams?.find((t) => t.label === "team_a")!;
-  const teamBRow = teams?.find((t) => t.label === "team_b")!;
+  const teamARow = teams?.find((t) => t.label === "team_a");
+  const teamBRow = teams?.find((t) => t.label === "team_b");
+  if (!teamARow || !teamBRow) notFound();
+  const teamA = teamARow as NonNullable<typeof teamARow>;
+  const teamB = teamBRow as NonNullable<typeof teamBRow>;
 
   function participantsFor(teamId: string) {
     return (participants ?? [])
@@ -99,7 +103,7 @@ export default async function MatchDetailsPage({
         avatar_url: string | null;
         cricket_details: { role: string; skill_level: string } | null;
       };
-      const teamLabel = r.team_id === teamARow.id ? "team_a" : "team_b";
+      const teamLabel = r.team_id === teamA.id ? "team_a" : "team_b";
       return {
         id: r.id,
         teamLabel,
@@ -131,7 +135,7 @@ export default async function MatchDetailsPage({
         fullName: profile.full_name,
         avatarUrl: profile.avatar_url,
         isPro: w.is_pro,
-        teamLabel: w.team_id === teamARow.id ? "team_a" : "team_b",
+        teamLabel: w.team_id === teamA.id ? "team_a" : "team_b",
       };
     });
   }
@@ -207,18 +211,18 @@ export default async function MatchDetailsPage({
           entryFee={match.entry_fee}
           upiId={match.upi_id}
           teamA={{
-            id: teamARow.id,
+            id: teamA.id,
             label: "team_a",
-            slotsTotal: teamARow.slots_total,
-            slotsFilled: teamARow.slots_filled,
-            participants: participantsFor(teamARow.id),
+            slotsTotal: teamA.slots_total,
+            slotsFilled: teamA.slots_filled,
+            participants: participantsFor(teamA.id),
           }}
           teamB={{
-            id: teamBRow.id,
+            id: teamB.id,
             label: "team_b",
-            slotsTotal: teamBRow.slots_total,
-            slotsFilled: teamBRow.slots_filled,
-            participants: participantsFor(teamBRow.id),
+            slotsTotal: teamB.slots_total,
+            slotsFilled: teamB.slots_filled,
+            participants: participantsFor(teamB.id),
           }}
           pendingRequests={isOrganizer ? pendingRequests : []}
           waitlist={waitlist}
@@ -226,7 +230,7 @@ export default async function MatchDetailsPage({
             viewerParticipant
               ? {
                   participantId: viewerParticipant.id,
-                  teamLabel: viewerParticipant.team_id === teamARow.id ? "team_a" : "team_b",
+                  teamLabel: viewerParticipant.team_id === teamA.id ? "team_a" : "team_b",
                 }
               : null
           }
@@ -234,7 +238,7 @@ export default async function MatchDetailsPage({
             myRequest
               ? {
                   id: myRequest.id,
-                  teamLabel: myRequest.team_id === teamARow.id ? "team_a" : "team_b",
+                  teamLabel: myRequest.team_id === teamA.id ? "team_a" : "team_b",
                   feeStatus: myRequest.fee_status,
                 }
               : null

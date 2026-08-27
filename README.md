@@ -81,6 +81,22 @@ See `.env.example` for the full list. Never commit real secrets — `.env.local`
 - `SUPABASE_SERVICE_ROLE_KEY` — **server-only**, used for the Razorpay webhook and a few trusted server actions that must bypass RLS
 - `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` / `..._SECRET` — optional, enables the "Continue with Google" button
 - `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` / `RAZORPAY_WEBHOOK_SECRET` / `NEXT_PUBLIC_RAZORPAY_KEY_ID` — optional, enables Crease Pro checkout. Without these, the checkout button surfaces a clear "not configured" message rather than failing silently.
+- `GEMINI_API_KEY` / `GEMINI_MODEL` — optional, powers Scorer Sam (see below). Without a key, the chat widget still renders but responds with a "not configured" message instead of scoring.
+
+## Scorer Sam (AI cricket scoring assistant)
+
+Scorer Sam is the floating chat widget on every page. On a live match page it turns short natural-language commands ("four", "wide", "no ball and they run two", "that was two, not one", "out caught at cover") into ball-by-ball scoring.
+
+**How it's split:** the Google Gemini API is used for exactly one thing — reading a message and extracting a structured intent (`lib/umpire/schema.ts`'s `responseSchema`, e.g. `{ intent: "record_ball", event_type: "no_ball", bat_runs: 2, extra_runs: 1 }`). Gemini never computes runs, wickets, overs, or run rates. All of that arithmetic is deterministic TypeScript (`lib/umpire/scoringEngine.ts`) plus the Postgres scoring functions (`record_delivery_event` / `project_delivery_events` in `supabase/migrations/`) — the same extracted intent always produces the same score change, independent of the model.
+
+**Getting a Gemini API key (free tier available):**
+
+1. Go to [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey) and sign in with a Google account.
+2. Click **Create API key** — Google AI Studio's free tier covers light usage (limits and availability change over time; check the console for current numbers).
+3. Copy the key into `.env.local` as `GEMINI_API_KEY=...`. Never commit it — `.env.local` is gitignored, and the key is only ever read server-side in `app/api/umpire/chat/route.ts`, never sent to the browser.
+4. Restart `npm run dev` so the new environment variable is picked up.
+
+**Model:** `gemini-2.5-flash` by default — a fast, low-cost model well suited to short command interpretation. Override with `GEMINI_MODEL` in `.env.local` if you want a different model; see [ai.google.dev/gemini-api/docs/models](https://ai.google.dev/gemini-api/docs/models) for current IDs, since availability and free-tier limits change.
 
 ## Database Schema
 

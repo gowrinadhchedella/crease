@@ -44,10 +44,28 @@ export default async function MyMatchesPage() {
     .map((r) => r.matches as unknown as MatchWithTeams)
     .filter(Boolean);
 
-  const upcoming = participantMatches.filter((m) => m.status === "upcoming");
+  const loadedMatches = [
+    ...participantMatches,
+    ...((createdMatches ?? []) as unknown as MatchWithTeams[]),
+  ].filter((match, index, all) => all.findIndex((item) => item.id === match.id) === index);
+  const lifecycle = await Promise.all(
+    loadedMatches.map(async (match) => {
+      const { data } = await supabase.rpc("sync_match_status" as never, { p_match_id: match.id } as never);
+      return [match.id, data ?? match.status] as const;
+    })
+  );
+  const statusByMatchId = new Map(lifecycle);
+  const withCurrentStatus = (match: MatchWithTeams) => ({
+    ...match,
+    status: statusByMatchId.get(match.id) ?? match.status,
+  });
+
+  const currentParticipantMatches = participantMatches.map(withCurrentStatus);
+  const currentCreatedMatches = ((createdMatches ?? []) as unknown as MatchWithTeams[]).map(withCurrentStatus);
+  const upcoming = currentParticipantMatches.filter((m) => m.status === "upcoming");
   const past = [
-    ...participantMatches.filter((m) => m.status === "completed"),
-    ...(createdMatches ?? []).filter((m) => m.status === "completed"),
+    ...currentParticipantMatches.filter((m) => m.status === "completed"),
+    ...currentCreatedMatches.filter((m) => m.status === "completed"),
   ].filter((m, i, arr) => arr.findIndex((x) => x.id === m.id) === i) as MatchWithTeams[];
 
   const invitationItems: InvitationItem[] = (invitations ?? []).map((inv) => {
@@ -129,7 +147,7 @@ export default async function MyMatchesPage() {
       <Section title="Created Matches">
         {createdMatches && createdMatches.length > 0 ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {(createdMatches as MatchWithTeams[]).map((m) => (
+            {currentCreatedMatches.map((m) => (
               <MatchCard key={m.id} match={m} showJoinButton={false} />
             ))}
           </div>

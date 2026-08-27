@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { Input, Label, Select } from "@/components/ui/Input";
@@ -45,6 +45,17 @@ export function MatchScorecard({
   const [pending, startTransition] = useTransition();
   const [tab, setTab] = useState<1 | 2>(1);
   const [editing, setEditing] = useState(false);
+
+  useEffect(() => {
+    const poll = async () => {
+      const response = await fetch(`/api/matches/${matchId}/status`, { cache: "no-store" });
+      if (!response.ok) return;
+      const result = await response.json();
+      if (result.status && result.status !== matchStatus) router.refresh();
+    };
+    const interval = window.setInterval(poll, 30000);
+    return () => window.clearInterval(interval);
+  }, [matchId, matchStatus, router]);
 
   const innings = initialInnings;
   const current = innings.find((i) => i.inningsNumber === tab) ?? innings[0];
@@ -105,11 +116,6 @@ export function MatchScorecard({
                   </Button>
                 </>
               )}
-              {matchStatus === "completed" && (
-                <Button size="sm" variant="secondary" disabled={pending} onClick={() => setEditing((e) => !e)}>
-                  {editing ? "View mode" : "Edit scorecard"}
-                </Button>
-              )}
             </div>
           )}
         </div>
@@ -153,7 +159,7 @@ export function MatchScorecard({
             ))}
           </div>
 
-          {editing && isOrganizer ? (
+          {editing && isOrganizer && matchStatus === "live" ? (
             <ScorecardEditor
               matchId={matchId}
               innings={current}
