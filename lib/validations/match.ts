@@ -35,6 +35,9 @@ export const createMatchSchema = z
     matchDate: z.string().min(1, "Pick a date"),
     startTime: z.string().min(1, "Pick a start time"),
     endTime: z.string().optional().or(z.literal("")),
+    // IANA timezone the organizer entered the date/time in (e.g. "Asia/Kolkata"),
+    // captured client-side. Falls back to UTC only if the browser somehow didn't send one.
+    timezone: z.string().trim().min(1).max(64).default("UTC"),
     format: z.enum(["t20", "t10", "odi", "custom"]),
     overs: z.preprocess(
       (v) => (v === "" || v == null ? undefined : v),

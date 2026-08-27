@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { createMatch, type MatchActionState } from "@/lib/actions/matches";
 import { Button } from "@/components/ui/Button";
 import { Input, Label, Select, Textarea } from "@/components/ui/Input";
@@ -16,9 +16,21 @@ export function CreateMatchForm() {
   const [state, formAction, pending] = useActionState(createMatch, initialState);
   const [teamSize, setTeamSize] = useState<number | "custom">(11);
   const [entryFee, setEntryFee] = useState(0);
+  // Captured client-side so the server stores the organizer's actual local
+  // timezone instead of assuming UTC — otherwise a match's scheduled start
+  // gets misread by the server's UTC clock and never flips to "live" at the
+  // organizer's real local start time. Uncontrolled input: only a browser
+  // API can supply this value, so it's set imperatively after mount.
+  const timezoneInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (timezoneInputRef.current) {
+      timezoneInputRef.current.value = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    }
+  }, []);
 
   return (
     <form action={formAction} className="space-y-6">
+      <input type="hidden" name="timezone" ref={timezoneInputRef} defaultValue="" />
       <section className="rounded-2xl border border-border bg-surface p-5 shadow-[var(--shadow-card)] sm:p-6">
         <h2 className="text-lg font-bold tracking-tight">Match Details</h2>
         <p className="mt-1 text-sm text-muted">Name your game and set expectations for players.</p>

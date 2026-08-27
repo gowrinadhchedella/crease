@@ -7,6 +7,11 @@ export type Json =
   | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.17"
+  }
   graphql_public: {
     Tables: {
       [_ in never]: never
@@ -34,6 +39,108 @@ export type Database = {
   }
   public: {
     Tables: {
+      batting_entries: {
+        Row: {
+          balls: number
+          batting_order: number
+          created_at: string
+          dismissal: string
+          fours: number
+          id: string
+          innings_id: string
+          runs: number
+          sixes: number
+          user_id: string
+        }
+        Insert: {
+          balls?: number
+          batting_order?: number
+          created_at?: string
+          dismissal?: string
+          fours?: number
+          id?: string
+          innings_id: string
+          runs?: number
+          sixes?: number
+          user_id: string
+        }
+        Update: {
+          balls?: number
+          batting_order?: number
+          created_at?: string
+          dismissal?: string
+          fours?: number
+          id?: string
+          innings_id?: string
+          runs?: number
+          sixes?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "batting_entries_innings_id_fkey"
+            columns: ["innings_id"]
+            isOneToOne: false
+            referencedRelation: "match_innings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "batting_entries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bowling_entries: {
+        Row: {
+          created_at: string
+          id: string
+          innings_id: string
+          maidens: number
+          overs: number
+          runs: number
+          user_id: string
+          wickets: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          innings_id: string
+          maidens?: number
+          overs?: number
+          runs?: number
+          user_id: string
+          wickets?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          innings_id?: string
+          maidens?: number
+          overs?: number
+          runs?: number
+          user_id?: string
+          wickets?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bowling_entries_innings_id_fkey"
+            columns: ["innings_id"]
+            isOneToOne: false
+            referencedRelation: "match_innings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "bowling_entries_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       connections: {
         Row: {
           addressee_id: string
@@ -189,6 +296,185 @@ export type Database = {
             columns: ["team_id"]
             isOneToOne: false
             referencedRelation: "match_teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_delivery_event_audit: {
+        Row: {
+          action: string
+          actor_id: string
+          created_at: string
+          event_id: string
+          event_snapshot: Json
+          id: string
+          match_id: string
+        }
+        Insert: {
+          action: string
+          actor_id: string
+          created_at?: string
+          event_id: string
+          event_snapshot: Json
+          id?: string
+          match_id: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string
+          created_at?: string
+          event_id?: string
+          event_snapshot?: Json
+          id?: string
+          match_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_delivery_event_audit_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_delivery_event_audit_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_delivery_events: {
+        Row: {
+          bowler_id: string | null
+          created_at: string
+          created_by: string
+          delivery_number: number
+          dismissal_type: string | null
+          dismissed_player: string | null
+          event_type: Database["public"]["Enums"]["delivery_event_type"]
+          extras: number
+          id: string
+          innings_number: number
+          match_id: string
+          non_striker_id: string | null
+          runs: number
+          striker_id: string | null
+        }
+        Insert: {
+          bowler_id?: string | null
+          created_at?: string
+          created_by: string
+          delivery_number: number
+          dismissal_type?: string | null
+          dismissed_player?: string | null
+          event_type: Database["public"]["Enums"]["delivery_event_type"]
+          extras?: number
+          id?: string
+          innings_number: number
+          match_id: string
+          non_striker_id?: string | null
+          runs: number
+          striker_id?: string | null
+        }
+        Update: {
+          bowler_id?: string | null
+          created_at?: string
+          created_by?: string
+          delivery_number?: number
+          dismissal_type?: string | null
+          dismissed_player?: string | null
+          event_type?: Database["public"]["Enums"]["delivery_event_type"]
+          extras?: number
+          id?: string
+          innings_number?: number
+          match_id?: string
+          non_striker_id?: string | null
+          runs?: number
+          striker_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_delivery_events_bowler_id_fkey"
+            columns: ["bowler_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_delivery_events_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_delivery_events_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_delivery_events_non_striker_id_fkey"
+            columns: ["non_striker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_delivery_events_striker_id_fkey"
+            columns: ["striker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_innings: {
+        Row: {
+          batting_team: Database["public"]["Enums"]["team_label"]
+          created_at: string
+          extras: number
+          id: string
+          innings_number: number
+          match_id: string
+          overs: number
+          runs: number
+          updated_at: string
+          wickets: number
+        }
+        Insert: {
+          batting_team: Database["public"]["Enums"]["team_label"]
+          created_at?: string
+          extras?: number
+          id?: string
+          innings_number: number
+          match_id: string
+          overs?: number
+          runs?: number
+          updated_at?: string
+          wickets?: number
+        }
+        Update: {
+          batting_team?: Database["public"]["Enums"]["team_label"]
+          created_at?: string
+          extras?: number
+          id?: string
+          innings_number?: number
+          match_id?: string
+          overs?: number
+          runs?: number
+          updated_at?: string
+          wickets?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_innings_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
             referencedColumns: ["id"]
           },
         ]
@@ -363,6 +649,7 @@ export type Database = {
           skill_requirement: Database["public"]["Enums"]["skill_level"] | null
           start_time: string
           status: Database["public"]["Enums"]["match_status"]
+          timezone: string
           title: string
           updated_at: string
           upi_id: string | null
@@ -390,6 +677,7 @@ export type Database = {
           skill_requirement?: Database["public"]["Enums"]["skill_level"] | null
           start_time: string
           status?: Database["public"]["Enums"]["match_status"]
+          timezone?: string
           title: string
           updated_at?: string
           upi_id?: string | null
@@ -417,6 +705,7 @@ export type Database = {
           skill_requirement?: Database["public"]["Enums"]["skill_level"] | null
           start_time?: string
           status?: Database["public"]["Enums"]["match_status"]
+          timezone?: string
           title?: string
           updated_at?: string
           upi_id?: string | null
@@ -425,200 +714,6 @@ export type Database = {
           {
             foreignKeyName: "matches_creator_id_fkey"
             columns: ["creator_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      match_innings: {
-        Row: {
-          batting_team: Database["public"]["Enums"]["team_label"]
-          created_at: string
-          extras: number
-          id: string
-          innings_number: number
-          match_id: string
-          overs: number
-          runs: number
-          updated_at: string
-          wickets: number
-        }
-        Insert: {
-          batting_team: Database["public"]["Enums"]["team_label"]
-          created_at?: string
-          extras?: number
-          id?: string
-          innings_number: number
-          match_id: string
-          overs?: number
-          runs?: number
-          updated_at?: string
-          wickets?: number
-        }
-        Update: {
-          batting_team?: Database["public"]["Enums"]["team_label"]
-          created_at?: string
-          extras?: number
-          id?: string
-          innings_number?: number
-          match_id?: string
-          overs?: number
-          runs?: number
-          updated_at?: string
-          wickets?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "match_innings_match_id_fkey"
-            columns: ["match_id"]
-            isOneToOne: false
-            referencedRelation: "matches"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      batting_entries: {
-        Row: {
-          balls: number
-          batting_order: number
-          created_at: string
-          dismissal: string
-          fours: number
-          id: string
-          innings_id: string
-          runs: number
-          sixes: number
-          user_id: string
-        }
-        Insert: {
-          balls?: number
-          batting_order?: number
-          created_at?: string
-          dismissal?: string
-          fours?: number
-          id?: string
-          innings_id: string
-          runs?: number
-          sixes?: number
-          user_id: string
-        }
-        Update: {
-          balls?: number
-          batting_order?: number
-          created_at?: string
-          dismissal?: string
-          fours?: number
-          id?: string
-          innings_id?: string
-          runs?: number
-          sixes?: number
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "batting_entries_innings_id_fkey"
-            columns: ["innings_id"]
-            isOneToOne: false
-            referencedRelation: "match_innings"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "batting_entries_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      bowling_entries: {
-        Row: {
-          created_at: string
-          id: string
-          innings_id: string
-          maidens: number
-          overs: number
-          runs: number
-          user_id: string
-          wickets: number
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          innings_id: string
-          maidens?: number
-          overs?: number
-          runs?: number
-          user_id: string
-          wickets?: number
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          innings_id?: string
-          maidens?: number
-          overs?: number
-          runs?: number
-          user_id?: string
-          wickets?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "bowling_entries_innings_id_fkey"
-            columns: ["innings_id"]
-            isOneToOne: false
-            referencedRelation: "match_innings"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "bowling_entries_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      posts: {
-        Row: {
-          body: string
-          created_at: string
-          id: string
-          image_url: string | null
-          match_id: string | null
-          updated_at: string
-          user_id: string
-        }
-        Insert: {
-          body: string
-          created_at?: string
-          id?: string
-          image_url?: string | null
-          match_id?: string | null
-          updated_at?: string
-          user_id: string
-        }
-        Update: {
-          body?: string
-          created_at?: string
-          id?: string
-          image_url?: string | null
-          match_id?: string | null
-          updated_at?: string
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "posts_match_id_fkey"
-            columns: ["match_id"]
-            isOneToOne: false
-            referencedRelation: "matches"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "posts_user_id_fkey"
-            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -736,6 +831,51 @@ export type Database = {
           },
           {
             foreignKeyName: "payments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      posts: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          image_url: string | null
+          match_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          match_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          image_url?: string | null
+          match_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "posts_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -940,10 +1080,6 @@ export type Database = {
     Functions: {
       accept_invitation: { Args: { p_invitation_id: string }; Returns: string }
       accept_join_request: { Args: { p_request_id: string }; Returns: string }
-      mark_join_fee_paid: {
-        Args: { p_request_id: string; p_txn_id: string }
-        Returns: undefined
-      }
       cancel_join_request: {
         Args: { p_request_id: string }
         Returns: undefined
@@ -962,6 +1098,10 @@ export type Database = {
           p_existing_team_b_count?: number
           p_match_id: string
         }
+        Returns: undefined
+      }
+      mark_join_fee_paid: {
+        Args: { p_request_id: string; p_txn_id: string }
         Returns: undefined
       }
       nearby_matches: {
@@ -1021,6 +1161,78 @@ export type Database = {
         }
         Returns: undefined
       }
+      project_delivery_events: {
+        Args: { p_match_id: string }
+        Returns: undefined
+      }
+      record_delivery_event:
+        | {
+            Args: {
+              p_dismissal_type?: string
+              p_dismissed_player?: string
+              p_event_type: Database["public"]["Enums"]["delivery_event_type"]
+              p_extras?: number
+              p_match_id: string
+              p_runs: number
+            }
+            Returns: {
+              bowler_id: string | null
+              created_at: string
+              created_by: string
+              delivery_number: number
+              dismissal_type: string | null
+              dismissed_player: string | null
+              event_type: Database["public"]["Enums"]["delivery_event_type"]
+              extras: number
+              id: string
+              innings_number: number
+              match_id: string
+              non_striker_id: string | null
+              runs: number
+              striker_id: string | null
+            }
+            SetofOptions: {
+              from: "*"
+              to: "match_delivery_events"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: {
+              p_bowler_id?: string
+              p_dismissal_type?: string
+              p_dismissed_player?: string
+              p_event_type: Database["public"]["Enums"]["delivery_event_type"]
+              p_extras?: number
+              p_match_id: string
+              p_non_striker_id?: string
+              p_runs: number
+              p_striker_id?: string
+            }
+            Returns: {
+              bowler_id: string | null
+              created_at: string
+              created_by: string
+              delivery_number: number
+              dismissal_type: string | null
+              dismissed_player: string | null
+              event_type: Database["public"]["Enums"]["delivery_event_type"]
+              extras: number
+              id: string
+              innings_number: number
+              match_id: string
+              non_striker_id: string | null
+              runs: number
+              striker_id: string | null
+            }
+            SetofOptions: {
+              from: "*"
+              to: "match_delivery_events"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
       reject_join_request: {
         Args: { p_request_id: string }
         Returns: undefined
@@ -1029,40 +1241,69 @@ export type Database = {
         Args: { p_participant_id: string; p_reason?: string }
         Returns: undefined
       }
-      try_fill_slot: { Args: { p_team_id: string }; Returns: number }
+      sync_match_status: {
+        Args: { p_match_id: string }
+        Returns: Database["public"]["Enums"]["match_status"]
+      }
       top_batsmen: {
         Args: { p_limit?: number }
         Returns: {
-          user_id: string
-          full_name: string
-          username: string
           avatar_url: string
+          average: number
+          balls: number
+          fours: number
+          full_name: string
           is_pro: boolean
           matches: number
           runs: number
-          balls: number
-          fours: number
           sixes: number
-          average: number
           strike_rate: number
+          user_id: string
+          username: string
         }[]
       }
       top_bowlers: {
         Args: { p_limit?: number }
         Returns: {
-          user_id: string
-          full_name: string
-          username: string
           avatar_url: string
+          average: number
+          economy: number
+          full_name: string
           is_pro: boolean
+          maidens: number
           matches: number
           overs: number
-          maidens: number
           runs: number
+          user_id: string
+          username: string
           wickets: number
-          economy: number
-          average: number
         }[]
+      }
+      try_fill_slot: { Args: { p_team_id: string }; Returns: number }
+      undo_last_delivery_event: {
+        Args: { p_match_id: string }
+        Returns: {
+          bowler_id: string | null
+          created_at: string
+          created_by: string
+          delivery_number: number
+          dismissal_type: string | null
+          dismissed_player: string | null
+          event_type: Database["public"]["Enums"]["delivery_event_type"]
+          extras: number
+          id: string
+          innings_number: number
+          match_id: string
+          non_striker_id: string | null
+          runs: number
+          striker_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "match_delivery_events"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
     }
     Enums: {
@@ -1072,6 +1313,19 @@ export type Database = {
       batting_style: "right_handed" | "left_handed"
       bowling_style: "fast" | "medium" | "spin" | "other" | "none"
       connection_status: "pending" | "accepted" | "rejected"
+      delivery_event_type:
+        | "dot_ball"
+        | "single"
+        | "double"
+        | "triple"
+        | "four"
+        | "six"
+        | "wide"
+        | "no_ball"
+        | "bye"
+        | "leg_bye"
+        | "wicket"
+        | "penalty_runs"
       invitation_status:
         | "pending"
         | "accepted"
@@ -1085,8 +1339,6 @@ export type Database = {
         | "join_request_received"
         | "join_request_accepted"
         | "join_request_rejected"
-        | "join_request_sent"
-        | "match_fee_claimed"
         | "invitation_received"
         | "invitation_accepted"
         | "invitation_declined"
@@ -1100,6 +1352,8 @@ export type Database = {
         | "subscription_activated"
         | "subscription_expiring"
         | "generic"
+        | "join_request_sent"
+        | "match_fee_claimed"
       payment_status:
         | "created"
         | "authorized"
@@ -1247,6 +1501,20 @@ export const Constants = {
       batting_style: ["right_handed", "left_handed"],
       bowling_style: ["fast", "medium", "spin", "other", "none"],
       connection_status: ["pending", "accepted", "rejected"],
+      delivery_event_type: [
+        "dot_ball",
+        "single",
+        "double",
+        "triple",
+        "four",
+        "six",
+        "wide",
+        "no_ball",
+        "bye",
+        "leg_bye",
+        "wicket",
+        "penalty_runs",
+      ],
       invitation_status: [
         "pending",
         "accepted",
@@ -1261,8 +1529,6 @@ export const Constants = {
         "join_request_received",
         "join_request_accepted",
         "join_request_rejected",
-        "join_request_sent",
-        "match_fee_claimed",
         "invitation_received",
         "invitation_accepted",
         "invitation_declined",
@@ -1276,6 +1542,8 @@ export const Constants = {
         "subscription_activated",
         "subscription_expiring",
         "generic",
+        "join_request_sent",
+        "match_fee_claimed",
       ],
       payment_status: [
         "created",
@@ -1292,4 +1560,3 @@ export const Constants = {
     },
   },
 } as const
-
