@@ -248,6 +248,16 @@ body {
 .umpire-start:hover { background: rgba(232, 197, 107, 0.24); }
 .umpire-start:disabled { cursor: wait; opacity: 0.55; }
 
+.umpire-hint {
+  margin: 0 1rem 0.5rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.5rem;
+  background: rgba(232, 197, 107, 0.1);
+  color: var(--lime);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
 .umpire-quick-actions {
   display: flex;
   flex-wrap: wrap;

@@ -202,10 +202,14 @@ export function CreaseUmpire() {
                   </select>
                 </label>
               </div>
+              {!(strikerId && nonStrikerId && bowlerId) && (
+                <p className="umpire-hint">Pick the striker, non-striker, and bowler above before scoring a ball.</p>
+              )}
               <div className="umpire-quick-actions">
-                {["Dot ball", "1 run", "2 runs", "Four", "Six", "Wide", "No ball", "Wicket", "Undo"].map((action) => (
-                  <button key={action} type="button" disabled={pending} onClick={() => submitCommand(action)}>{action}</button>
+                {["Dot ball", "1 run", "2 runs", "Four", "Six", "Wide", "No ball", "Wicket"].map((action) => (
+                  <button key={action} type="button" disabled={pending || !(strikerId && nonStrikerId && bowlerId)} onClick={() => submitCommand(action)}>{action}</button>
                 ))}
+                <button type="button" disabled={pending} onClick={() => submitCommand("Undo")}>Undo</button>
               </div>
             </>
           )}
