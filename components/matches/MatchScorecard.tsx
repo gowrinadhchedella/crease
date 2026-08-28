@@ -19,12 +19,14 @@ import {
 import { saveInningsScorecard, setMatchStatus } from "@/lib/actions/scorecard";
 import { cn } from "@/lib/utils";
 
-function playerName(players: ScorePlayer[], id: string) {
-  return players.find((p) => p.userId === id)?.fullName ?? "Player";
+function playerName(players: ScorePlayer[], row: { userId: string | null; guestName?: string | null }) {
+  if (!row.userId) return row.guestName ?? "Player";
+  return players.find((p) => p.userId === row.userId)?.fullName ?? "Player";
 }
 
-function playerAvatar(players: ScorePlayer[], id: string) {
-  return players.find((p) => p.userId === id)?.avatarUrl ?? null;
+function playerAvatar(players: ScorePlayer[], row: { userId: string | null; guestName?: string | null }) {
+  if (!row.userId) return null;
+  return players.find((p) => p.userId === row.userId)?.avatarUrl ?? null;
 }
 
 export function MatchScorecard({
@@ -219,8 +221,8 @@ function ScorecardView({ innings, players }: { innings: InningsData; players: Sc
                 <tr key={row.userId} className="border-t border-border/70">
                   <td className="px-3 py-2.5">
                     <div className="flex items-center gap-2">
-                      <Avatar src={playerAvatar(players, row.userId)} name={playerName(players, row.userId)} size="sm" />
-                      <span className="font-medium">{playerName(players, row.userId)}</span>
+                      <Avatar src={playerAvatar(players, row)} name={playerName(players, row)} size="sm" />
+                      <span className="font-medium">{playerName(players, row)}</span>
                     </div>
                   </td>
                   <td className="px-2 py-2.5 text-right font-bold">{row.runs}</td>
@@ -260,8 +262,8 @@ function ScorecardView({ innings, players }: { innings: InningsData; players: Sc
                 <tr key={row.userId} className="border-t border-border/70">
                   <td className="px-3 py-2.5">
                     <div className="flex items-center gap-2">
-                      <Avatar src={playerAvatar(players, row.userId)} name={playerName(players, row.userId)} size="sm" />
-                      <span className="font-medium">{playerName(players, row.userId)}</span>
+                      <Avatar src={playerAvatar(players, row)} name={playerName(players, row)} size="sm" />
+                      <span className="font-medium">{playerName(players, row)}</span>
                     </div>
                   </td>
                   <td className="px-2 py-2.5 text-right">{row.overs}</td>
@@ -399,11 +401,11 @@ function ScorecardEditor({
         </div>
         <div className="space-y-3">
           {batting.map((row, idx) => (
-            <div key={row.userId} className="grid grid-cols-2 gap-2 rounded-xl border border-border p-3 sm:grid-cols-7">
+            <div key={row.id ?? row.userId ?? idx} className="grid grid-cols-2 gap-2 rounded-xl border border-border p-3 sm:grid-cols-7">
               <div className="col-span-2 sm:col-span-2">
                 <Label>Player</Label>
                 <Select
-                  value={row.userId}
+                  value={row.userId ?? ""}
                   onChange={(e) => {
                     const next = [...batting];
                     next[idx] = { ...row, userId: e.target.value };
@@ -472,11 +474,11 @@ function ScorecardEditor({
         </div>
         <div className="space-y-3">
           {bowling.map((row, idx) => (
-            <div key={row.userId} className="grid grid-cols-2 gap-2 rounded-xl border border-border p-3 sm:grid-cols-5">
+            <div key={row.id ?? row.userId ?? idx} className="grid grid-cols-2 gap-2 rounded-xl border border-border p-3 sm:grid-cols-5">
               <div className="col-span-2">
                 <Label>Player</Label>
                 <Select
-                  value={row.userId}
+                  value={row.userId ?? ""}
                   onChange={(e) => {
                     const next = [...bowling];
                     next[idx] = { ...row, userId: e.target.value };

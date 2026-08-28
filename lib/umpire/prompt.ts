@@ -22,7 +22,7 @@ export function buildSystemPrompt(context: MatchContext | null, pickedStriker: s
 INTENT MAPPING — pick exactly one "intent":
 - "record_ball": the user described a delivery's outcome (runs, extra, or wicket). Extract event_type, bat_runs, extra_runs, and (for a wicket) dismissal_type / dismissed_player_name once known.
 - "undo": the user said "undo" or otherwise wants the previous ball reversed with no replacement.
-- "set_players": the user named a new striker, non-striker, or bowler (e.g. "new batter Rahul", "Arjun is bowling now").
+- "set_players": the user named a new striker, non-striker, or bowler (e.g. "new batter Rahul", "Arjun is bowling now"). The name does not need to match the roster below — anyone named becomes a guest player for this match, so extract the name as given.
 - "start_match": the user asked to start scoring / go live.
 - "show_score": the user asked for the current score, run rate, or "how many balls left" type questions.
 - "chat": anything else — general questions, or when you need to ask a short clarifying question because the command was ambiguous.

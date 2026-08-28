@@ -37,6 +37,10 @@ export function CreaseUmpire() {
   const [strikerId, setStrikerId] = useState("");
   const [nonStrikerId, setNonStrikerId] = useState("");
   const [bowlerId, setBowlerId] = useState("");
+  // Guest players (no Crease account) — mutually exclusive with the matching *Id above.
+  const [strikerName, setStrikerName] = useState("");
+  const [nonStrikerName, setNonStrikerName] = useState("");
+  const [bowlerName, setBowlerName] = useState("");
   const [pending, setPending] = useState(false);
   const greetedRef = useRef<string | null>(null);
   const matchId = matchIdFromPath(pathname);
@@ -105,13 +109,19 @@ export function CreaseUmpire() {
           strikerId: strikerId || null,
           nonStrikerId: nonStrikerId || null,
           bowlerId: bowlerId || null,
+          strikerName: strikerId ? null : strikerName || null,
+          nonStrikerName: nonStrikerId ? null : nonStrikerName || null,
+          bowlerName: bowlerId ? null : bowlerName || null,
         }),
       });
       const result = await response.json();
       setMessages((prev) => [...prev, { role: "assistant", text: result.reply ?? result.error ?? "I could not process that." }]);
-      if (result.playerUpdates?.strikerId) setStrikerId(result.playerUpdates.strikerId);
-      if (result.playerUpdates?.nonStrikerId) setNonStrikerId(result.playerUpdates.nonStrikerId);
-      if (result.playerUpdates?.bowlerId) setBowlerId(result.playerUpdates.bowlerId);
+      if (result.playerUpdates?.strikerId) { setStrikerId(result.playerUpdates.strikerId); setStrikerName(""); }
+      else if (result.playerUpdates?.strikerName) { setStrikerName(result.playerUpdates.strikerName); setStrikerId(""); }
+      if (result.playerUpdates?.nonStrikerId) { setNonStrikerId(result.playerUpdates.nonStrikerId); setNonStrikerName(""); }
+      else if (result.playerUpdates?.nonStrikerName) { setNonStrikerName(result.playerUpdates.nonStrikerName); setNonStrikerId(""); }
+      if (result.playerUpdates?.bowlerId) { setBowlerId(result.playerUpdates.bowlerId); setBowlerName(""); }
+      else if (result.playerUpdates?.bowlerName) { setBowlerName(result.playerUpdates.bowlerName); setBowlerId(""); }
       if (result.refresh) {
         router.refresh();
         if (matchId) {
@@ -176,38 +186,56 @@ export function CreaseUmpire() {
               <div className="umpire-player-picks">
                 <label>
                   On strike
-                  <select value={strikerId} onChange={(event) => setStrikerId(event.target.value)}>
+                  <select value={strikerId} onChange={(event) => { setStrikerId(event.target.value); if (event.target.value) setStrikerName(""); }}>
                     <option value="">Select batter</option>
                     {roster.filter((p) => p.team === battingTeam).map((p) => (
                       <option key={p.id} value={p.id}>{p.name}</option>
                     ))}
                   </select>
+                  <input
+                    className="umpire-guest-input"
+                    placeholder="or type a name"
+                    value={strikerName}
+                    onChange={(event) => { setStrikerName(event.target.value); if (event.target.value) setStrikerId(""); }}
+                  />
                 </label>
                 <label>
                   Non-striker
-                  <select value={nonStrikerId} onChange={(event) => setNonStrikerId(event.target.value)}>
+                  <select value={nonStrikerId} onChange={(event) => { setNonStrikerId(event.target.value); if (event.target.value) setNonStrikerName(""); }}>
                     <option value="">Select batter</option>
                     {roster.filter((p) => p.team === battingTeam).map((p) => (
                       <option key={p.id} value={p.id}>{p.name}</option>
                     ))}
                   </select>
+                  <input
+                    className="umpire-guest-input"
+                    placeholder="or type a name"
+                    value={nonStrikerName}
+                    onChange={(event) => { setNonStrikerName(event.target.value); if (event.target.value) setNonStrikerId(""); }}
+                  />
                 </label>
                 <label>
                   Bowler
-                  <select value={bowlerId} onChange={(event) => setBowlerId(event.target.value)}>
+                  <select value={bowlerId} onChange={(event) => { setBowlerId(event.target.value); if (event.target.value) setBowlerName(""); }}>
                     <option value="">Select bowler</option>
                     {roster.filter((p) => p.team !== battingTeam).map((p) => (
                       <option key={p.id} value={p.id}>{p.name}</option>
                     ))}
                   </select>
+                  <input
+                    className="umpire-guest-input"
+                    placeholder="or type a name"
+                    value={bowlerName}
+                    onChange={(event) => { setBowlerName(event.target.value); if (event.target.value) setBowlerId(""); }}
+                  />
                 </label>
               </div>
-              {!(strikerId && nonStrikerId && bowlerId) && (
-                <p className="umpire-hint">Pick the striker, non-striker, and bowler above before scoring a ball.</p>
+              {!((strikerId || strikerName) && (nonStrikerId || nonStrikerName) && (bowlerId || bowlerName)) && (
+                <p className="umpire-hint">Pick or type the striker, non-striker, and bowler above before scoring a ball.</p>
               )}
               <div className="umpire-quick-actions">
                 {["Dot ball", "1 run", "2 runs", "Four", "Six", "Wide", "No ball", "Wicket"].map((action) => (
-                  <button key={action} type="button" disabled={pending || !(strikerId && nonStrikerId && bowlerId)} onClick={() => submitCommand(action)}>{action}</button>
+                  <button key={action} type="button" disabled={pending || !((strikerId || strikerName) && (nonStrikerId || nonStrikerName) && (bowlerId || bowlerName))} onClick={() => submitCommand(action)}>{action}</button>
                 ))}
                 <button type="button" disabled={pending} onClick={() => submitCommand("Undo")}>Undo</button>
               </div>

@@ -130,6 +130,7 @@ export async function saveInningsScorecard(
       payload.batting.map((b, i) => ({
         innings_id: inningsId,
         user_id: b.userId,
+        guest_name: b.userId ? null : b.guestName ?? null,
         batting_order: b.battingOrder || i + 1,
         runs: b.runs,
         balls: b.balls,
@@ -146,6 +147,7 @@ export async function saveInningsScorecard(
       payload.bowling.map((b) => ({
         innings_id: inningsId,
         user_id: b.userId,
+        guest_name: b.userId ? null : b.guestName ?? null,
         overs: b.overs,
         maidens: b.maidens,
         runs: b.runs,

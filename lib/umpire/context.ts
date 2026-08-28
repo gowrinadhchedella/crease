@@ -49,7 +49,7 @@ export async function getMatchContext(
 
   const { data: lastEventRow } = await supabase
     .from("match_delivery_events" as never)
-    .select("event_type, runs, extras, dismissed_player, striker_id, non_striker_id, bowler_id")
+    .select("event_type, runs, extras, dismissed_player, striker_id, non_striker_id, bowler_id, striker_name, non_striker_name, bowler_name")
     .eq("match_id", matchId)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -62,10 +62,14 @@ export async function getMatchContext(
         striker_id: string | null;
         non_striker_id: string | null;
         bowler_id: string | null;
+        striker_name: string | null;
+        non_striker_name: string | null;
+        bowler_name: string | null;
       } | null;
     };
 
-  const playerName = (id: string | null) => (id ? roster.find((p) => p.id === id)?.name ?? null : null);
+  const playerName = (id: string | null, guestName: string | null) =>
+    id ? roster.find((p) => p.id === id)?.name ?? null : guestName;
 
   return {
     matchId,
@@ -84,9 +88,9 @@ export async function getMatchContext(
           runs: lastEventRow.runs,
           extras: lastEventRow.extras,
           dismissedPlayer: lastEventRow.dismissed_player,
-          striker: playerName(lastEventRow.striker_id),
-          nonStriker: playerName(lastEventRow.non_striker_id),
-          bowler: playerName(lastEventRow.bowler_id),
+          striker: playerName(lastEventRow.striker_id, lastEventRow.striker_name),
+          nonStriker: playerName(lastEventRow.non_striker_id, lastEventRow.non_striker_name),
+          bowler: playerName(lastEventRow.bowler_id, lastEventRow.bowler_name),
         }
       : null,
   };

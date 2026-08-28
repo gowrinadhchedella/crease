@@ -289,6 +289,20 @@ body {
   font-size: 0.75rem;
 }
 
+.umpire-guest-input {
+  width: 100%;
+  margin-top: 0.3rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px dashed rgba(232, 197, 107, 0.3);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.68rem;
+  outline: none;
+}
+
+.umpire-guest-input:focus { border-color: rgba(232, 197, 107, 0.6); color: var(--foreground); }
+
 .umpire-quick-actions button {
   padding: 0.4rem 0.55rem;
   border: 1px solid rgba(232, 197, 107, 0.22);

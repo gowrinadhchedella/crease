@@ -21,7 +21,8 @@ export type ScorePlayer = {
 
 export type BattingRow = {
   id?: string;
-  userId: string;
+  userId: string | null;
+  guestName?: string | null;
   battingOrder: number;
   runs: number;
   balls: number;
@@ -32,7 +33,8 @@ export type BattingRow = {
 
 export type BowlingRow = {
   id?: string;
-  userId: string;
+  userId: string | null;
+  guestName?: string | null;
   overs: number;
   maidens: number;
   runs: number;

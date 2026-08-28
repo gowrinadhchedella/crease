@@ -37,6 +37,11 @@ export async function POST(request: Request) {
   const strikerId = typeof body?.strikerId === "string" && body.strikerId ? body.strikerId : null;
   const nonStrikerId = typeof body?.nonStrikerId === "string" && body.nonStrikerId ? body.nonStrikerId : null;
   const bowlerId = typeof body?.bowlerId === "string" && body.bowlerId ? body.bowlerId : null;
+  // Guest players: a freely-typed name with no Crease account, used when
+  // the corresponding *Id is absent.
+  const strikerName = typeof body?.strikerName === "string" && body.strikerName.trim() ? body.strikerName.trim() : null;
+  const nonStrikerName = typeof body?.nonStrikerName === "string" && body.nonStrikerName.trim() ? body.nonStrikerName.trim() : null;
+  const bowlerName = typeof body?.bowlerName === "string" && body.bowlerName.trim() ? body.bowlerName.trim() : null;
 
   if (!message) {
     return NextResponse.json({ error: "Say something for Scorer Sam to respond to." }, { status: 400 });
@@ -49,8 +54,14 @@ export async function POST(request: Request) {
   }
 
   const context = matchId ? await getMatchContext(supabase, matchId) : null;
-  const playerName = (id: string | null) => (id && context ? context.roster.find((p) => p.id === id)?.name ?? null : null);
-  const systemInstruction = buildSystemPrompt(context, playerName(strikerId), playerName(nonStrikerId), playerName(bowlerId));
+  const displayName = (id: string | null, guestName: string | null) =>
+    id && context ? context.roster.find((p) => p.id === id)?.name ?? null : guestName;
+  const systemInstruction = buildSystemPrompt(
+    context,
+    displayName(strikerId, strikerName),
+    displayName(nonStrikerId, nonStrikerName),
+    displayName(bowlerId, bowlerName)
+  );
 
   // --- 1. Gemini: natural language -> structured intent only. No arithmetic happens here. ---
   const ai = new GoogleGenAI({ apiKey });
@@ -88,7 +99,11 @@ export async function POST(request: Request) {
 
   // --- 2. Deterministic execution. Everything below is plain application code. ---
   let refresh = false;
-  const playerUpdates: { strikerId?: string; nonStrikerId?: string; bowlerId?: string } = {};
+  const playerUpdates: {
+    strikerId?: string; strikerName?: string;
+    nonStrikerId?: string; nonStrikerName?: string;
+    bowlerId?: string; bowlerName?: string;
+  } = {};
   let reply = output.reply || "Got it.";
 
   try {
@@ -96,7 +111,9 @@ export async function POST(request: Request) {
       if (!matchId) throw new Error("No match is open.");
       if (context?.status !== "live") throw new Error("The match is not live yet.");
       if (!output.event_type) throw new Error("I could not identify a scoring action.");
-      if (!strikerId || !nonStrikerId || !bowlerId) throw new Error("Striker, non-striker, and bowler must be selected first.");
+      if (!(strikerId || strikerName) || !(nonStrikerId || nonStrikerName) || !(bowlerId || bowlerName)) {
+        throw new Error("Striker, non-striker, and bowler must be selected first.");
+      }
 
       // A wicket needs a dismissal type or player before it can be recorded (DB constraint) —
       // ask for it instead of guessing.
@@ -117,6 +134,9 @@ export async function POST(request: Request) {
           p_striker_id: strikerId,
           p_non_striker_id: nonStrikerId,
           p_bowler_id: bowlerId,
+          p_striker_name: strikerName,
+          p_non_striker_name: nonStrikerName,
+          p_bowler_name: bowlerName,
         } as never);
         if (error) throw new Error(error.message);
         refresh = true;
@@ -129,25 +149,21 @@ export async function POST(request: Request) {
       refresh = true;
       reply = "Last ball undone.";
     } else if (output.intent === "set_players") {
-      if (!context) throw new Error("No roster available.");
       const updates: string[] = [];
       if (output.striker_name) {
-        const player = resolvePlayer(context.roster, output.striker_name);
-        if (!player) throw new Error(`Could not find a unique player matching "${output.striker_name}".`);
-        playerUpdates.strikerId = player.id;
-        updates.push(`striker set to ${player.name}`);
+        const player = context ? resolvePlayer(context.roster, output.striker_name) : null;
+        if (player) { playerUpdates.strikerId = player.id; updates.push(`striker set to ${player.name}`); }
+        else { playerUpdates.strikerName = output.striker_name.trim(); updates.push(`striker set to ${output.striker_name.trim()} (guest)`); }
       }
       if (output.non_striker_name) {
-        const player = resolvePlayer(context.roster, output.non_striker_name);
-        if (!player) throw new Error(`Could not find a unique player matching "${output.non_striker_name}".`);
-        playerUpdates.nonStrikerId = player.id;
-        updates.push(`non-striker set to ${player.name}`);
+        const player = context ? resolvePlayer(context.roster, output.non_striker_name) : null;
+        if (player) { playerUpdates.nonStrikerId = player.id; updates.push(`non-striker set to ${player.name}`); }
+        else { playerUpdates.nonStrikerName = output.non_striker_name.trim(); updates.push(`non-striker set to ${output.non_striker_name.trim()} (guest)`); }
       }
       if (output.bowler_name) {
-        const player = resolvePlayer(context.roster, output.bowler_name);
-        if (!player) throw new Error(`Could not find a unique player matching "${output.bowler_name}".`);
-        playerUpdates.bowlerId = player.id;
-        updates.push(`bowler set to ${player.name}`);
+        const player = context ? resolvePlayer(context.roster, output.bowler_name) : null;
+        if (player) { playerUpdates.bowlerId = player.id; updates.push(`bowler set to ${player.name}`); }
+        else { playerUpdates.bowlerName = output.bowler_name.trim(); updates.push(`bowler set to ${output.bowler_name.trim()} (guest)`); }
       }
       reply = updates.length ? updates.join(", ") + "." : "No player changes given.";
     } else if (output.intent === "start_match") {

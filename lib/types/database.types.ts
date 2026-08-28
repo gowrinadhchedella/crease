@@ -46,11 +46,12 @@ export type Database = {
           created_at: string
           dismissal: string
           fours: number
+          guest_name: string | null
           id: string
           innings_id: string
           runs: number
           sixes: number
-          user_id: string
+          user_id: string | null
         }
         Insert: {
           balls?: number
@@ -58,11 +59,12 @@ export type Database = {
           created_at?: string
           dismissal?: string
           fours?: number
+          guest_name?: string | null
           id?: string
           innings_id: string
           runs?: number
           sixes?: number
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           balls?: number
@@ -70,11 +72,12 @@ export type Database = {
           created_at?: string
           dismissal?: string
           fours?: number
+          guest_name?: string | null
           id?: string
           innings_id?: string
           runs?: number
           sixes?: number
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: [
           {
@@ -96,32 +99,35 @@ export type Database = {
       bowling_entries: {
         Row: {
           created_at: string
+          guest_name: string | null
           id: string
           innings_id: string
           maidens: number
           overs: number
           runs: number
-          user_id: string
+          user_id: string | null
           wickets: number
         }
         Insert: {
           created_at?: string
+          guest_name?: string | null
           id?: string
           innings_id: string
           maidens?: number
           overs?: number
           runs?: number
-          user_id: string
+          user_id?: string | null
           wickets?: number
         }
         Update: {
           created_at?: string
+          guest_name?: string | null
           id?: string
           innings_id?: string
           maidens?: number
           overs?: number
           runs?: number
-          user_id?: string
+          user_id?: string | null
           wickets?: number
         }
         Relationships: [
@@ -348,6 +354,7 @@ export type Database = {
       match_delivery_events: {
         Row: {
           bowler_id: string | null
+          bowler_name: string | null
           created_at: string
           created_by: string
           delivery_number: number
@@ -359,11 +366,14 @@ export type Database = {
           innings_number: number
           match_id: string
           non_striker_id: string | null
+          non_striker_name: string | null
           runs: number
           striker_id: string | null
+          striker_name: string | null
         }
         Insert: {
           bowler_id?: string | null
+          bowler_name?: string | null
           created_at?: string
           created_by: string
           delivery_number: number
@@ -375,11 +385,14 @@ export type Database = {
           innings_number: number
           match_id: string
           non_striker_id?: string | null
+          non_striker_name?: string | null
           runs: number
           striker_id?: string | null
+          striker_name?: string | null
         }
         Update: {
           bowler_id?: string | null
+          bowler_name?: string | null
           created_at?: string
           created_by?: string
           delivery_number?: number
@@ -391,8 +404,10 @@ export type Database = {
           innings_number?: number
           match_id?: string
           non_striker_id?: string | null
+          non_striker_name?: string | null
           runs?: number
           striker_id?: string | null
+          striker_name?: string | null
         }
         Relationships: [
           {
@@ -1177,6 +1192,7 @@ export type Database = {
             }
             Returns: {
               bowler_id: string | null
+              bowler_name: string | null
               created_at: string
               created_by: string
               delivery_number: number
@@ -1188,8 +1204,10 @@ export type Database = {
               innings_number: number
               match_id: string
               non_striker_id: string | null
+              non_striker_name: string | null
               runs: number
               striker_id: string | null
+              striker_name: string | null
             }
             SetofOptions: {
               from: "*"
@@ -1212,6 +1230,7 @@ export type Database = {
             }
             Returns: {
               bowler_id: string | null
+              bowler_name: string | null
               created_at: string
               created_by: string
               delivery_number: number
@@ -1223,8 +1242,51 @@ export type Database = {
               innings_number: number
               match_id: string
               non_striker_id: string | null
+              non_striker_name: string | null
               runs: number
               striker_id: string | null
+              striker_name: string | null
+            }
+            SetofOptions: {
+              from: "*"
+              to: "match_delivery_events"
+              isOneToOne: true
+              isSetofReturn: false
+            }
+          }
+        | {
+            Args: {
+              p_bowler_id?: string
+              p_bowler_name?: string
+              p_dismissal_type?: string
+              p_dismissed_player?: string
+              p_event_type: Database["public"]["Enums"]["delivery_event_type"]
+              p_extras?: number
+              p_match_id: string
+              p_non_striker_id?: string
+              p_non_striker_name?: string
+              p_runs: number
+              p_striker_id?: string
+              p_striker_name?: string
+            }
+            Returns: {
+              bowler_id: string | null
+              bowler_name: string | null
+              created_at: string
+              created_by: string
+              delivery_number: number
+              dismissal_type: string | null
+              dismissed_player: string | null
+              event_type: Database["public"]["Enums"]["delivery_event_type"]
+              extras: number
+              id: string
+              innings_number: number
+              match_id: string
+              non_striker_id: string | null
+              non_striker_name: string | null
+              runs: number
+              striker_id: string | null
+              striker_name: string | null
             }
             SetofOptions: {
               from: "*"
@@ -1284,6 +1346,7 @@ export type Database = {
         Args: { p_match_id: string }
         Returns: {
           bowler_id: string | null
+          bowler_name: string | null
           created_at: string
           created_by: string
           delivery_number: number
@@ -1295,8 +1358,10 @@ export type Database = {
           innings_number: number
           match_id: string
           non_striker_id: string | null
+          non_striker_name: string | null
           runs: number
           striker_id: string | null
+          striker_name: string | null
         }
         SetofOptions: {
           from: "*"

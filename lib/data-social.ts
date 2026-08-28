@@ -54,6 +54,7 @@ export async function getMatchScorecard(matchId: string): Promise<InningsData[]>
       .map((b) => ({
         id: b.id,
         userId: b.user_id,
+        guestName: b.guest_name,
         battingOrder: b.batting_order,
         runs: b.runs,
         balls: b.balls,
@@ -66,6 +67,7 @@ export async function getMatchScorecard(matchId: string): Promise<InningsData[]>
       .map((b) => ({
         id: b.id,
         userId: b.user_id,
+        guestName: b.guest_name,
         overs: Number(b.overs),
         maidens: b.maidens,
         runs: b.runs,
