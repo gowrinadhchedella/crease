@@ -2,14 +2,14 @@ import { LandingNav } from "@/components/landing/LandingNav";
 import { ScrollFrameHero } from "@/components/landing/ScrollFrameHero";
 import { LandingShowcase } from "@/components/landing/LandingShowcase";
 import { Footer } from "@/components/layout/Footer";
-import { getFeaturedMatches } from "@/lib/data";
+import { getFeaturedMatches, getCurrentProfile } from "@/lib/data";
 
 export default async function LandingPage() {
-  const matches = await getFeaturedMatches(6);
+  const [matches, profile] = await Promise.all([getFeaturedMatches(6), getCurrentProfile()]);
 
   return (
     <div className="flex min-h-screen flex-col">
-      <LandingNav />
+      <LandingNav profile={profile} />
       <ScrollFrameHero />
       <LandingShowcase matches={matches} />
       <Footer />

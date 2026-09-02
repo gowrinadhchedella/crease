@@ -1,6 +1,3 @@
-"use client";
-
-import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import type { MatchWithTeams } from "@/lib/data";
 
@@ -22,49 +19,36 @@ const slides: Slide[] = [
 ];
 
 export function LandingShowcase({ matches }: { matches: MatchWithTeams[] }) {
-  const [active, setActive] = useState(0);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setActive((current) => (current + 1) % slides.length), 5200);
-    return () => window.clearInterval(timer);
-  }, []);
-
   return (
     <section className="landing-showcase px-4 py-8 sm:px-6 sm:py-12" aria-label="Explore Crease">
       <div className="showcase-stage mx-auto max-w-6xl">
-        <div className="showcase-track" style={{ transform: `translateX(-${active * 100}%)` }}>
+        <div className="showcase-book">
           {slides.map((slide, index) => (
-            <article className="showcase-panel" aria-hidden={active !== index} inert={active !== index ? true : undefined} key={slide.title}>
-              <div className="showcase-panel-inner">
-                <div className="showcase-copy">
-                  <p className="text-xs font-semibold uppercase tracking-[0.3em] text-lime">{slide.eyebrow}</p>
-                  <h2 className="mt-4 text-3xl font-black leading-[1.02] tracking-tight sm:text-5xl">{slide.title}</h2>
-                  <p className="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg">{slide.description}</p>
-                  <div className="mt-7 flex flex-wrap gap-2.5">
-                    {slide.details.map((detail, detailIndex) => (
-                      <div className="showcase-detail" key={detail}><span className="text-lime" aria-hidden="true">0{detailIndex + 1}</span>{detail}</div>
-                    ))}
+              <article className="showcase-panel" key={slide.title}>
+                <div className="showcase-panel-inner">
+                  <div className="showcase-copy">
+                    <p className="text-xs font-semibold uppercase tracking-[0.3em] text-lime">{slide.eyebrow}</p>
+                    <h2 className="mt-4 text-3xl font-black leading-[1.02] tracking-tight sm:text-5xl">{slide.title}</h2>
+                    <p className="mt-5 max-w-xl text-base leading-relaxed text-muted sm:text-lg">{slide.description}</p>
+                    <div className="mt-7 flex flex-wrap gap-2.5">
+                      {slide.details.map((detail, detailIndex) => (
+                        <div className="showcase-detail" key={detail}><span className="text-lime" aria-hidden="true">0{detailIndex + 1}</span>{detail}</div>
+                      ))}
+                    </div>
+                    <div className="mt-8 flex flex-wrap gap-3">
+                      <Button href={index === 3 ? "/matches" : "/sign-up"} size="lg">{index === 3 ? "Browse Matches" : index === slides.length - 1 ? "Get Started Free" : "Find Your Game"}</Button>
+                      {index === slides.length - 1 && <Button href="/pro" size="lg" variant="secondary">Explore Crease Pro</Button>}
+                    </div>
                   </div>
-                  <div className="mt-8 flex flex-wrap gap-3">
-                    <Button href={index === 3 ? "/matches" : "/sign-up"} size="lg">{index === 3 ? "Browse Matches" : index === slides.length - 1 ? "Get Started Free" : "Find Your Game"}</Button>
-                    {index === slides.length - 1 && <Button href="/pro" size="lg" variant="secondary">Explore Crease Pro</Button>}
+                  <div className="showcase-orbit" aria-hidden="true">
+                    <div className="showcase-orbit-ring" />
+                    <div className="showcase-icon">{slide.icon}</div>
+                    <span className="showcase-number">0{index + 1}</span>
+                    {index === 3 && matches.length > 0 && <span className="showcase-match-count">{matches.length} live matches</span>}
                   </div>
                 </div>
-                <div className="showcase-orbit" aria-hidden="true">
-                  <div className="showcase-orbit-ring" />
-                  <div className="showcase-icon">{slide.icon}</div>
-                  <span className="showcase-number">0{index + 1}</span>
-                  {index === 3 && matches.length > 0 && <span className="showcase-match-count">{matches.length} live matches</span>}
-                </div>
-              </div>
-            </article>
+              </article>
           ))}
-        </div>
-        <div className="showcase-controls">
-          <div className="showcase-dots" role="tablist" aria-label="Showcase slides">
-            {slides.map((slide, index) => <button type="button" role="tab" aria-selected={active === index} aria-label={`Show ${slide.title}`} className={`showcase-dot ${active === index ? "is-active" : ""}`} key={slide.title} onClick={() => setActive(index)} />)}
-          </div>
-          <span className="showcase-progress">{String(active + 1).padStart(2, "0")} / 06</span>
         </div>
       </div>
     </section>
